@@ -9,7 +9,6 @@ import {
   MemoryObservationStore,
   type ObservationStore,
   type Projection,
-  type ReconcileClient,
   Reconciler,
   type ReconcileState,
 } from '@depix-kit/reconcile';
@@ -86,13 +85,6 @@ function summarize(p: Projection) {
     nextPoll: p.nextPollAt === null ? 'stopped' : new Date(p.nextPollAt).toISOString(),
   };
 }
-
-/** `reconcile show` only reads the store; it must not need API settings or credentials. */
-const OFFLINE_CLIENT: ReconcileClient = {
-  depositStatus: () => Promise.reject(new CliError('offline')),
-  withdrawStatus: () => Promise.reject(new CliError('offline')),
-  depositsAll: () => Promise.reject(new CliError('offline')),
-};
 
 export function buildProgram(io: Io): Command {
   const clock = io.clock ?? systemClock;
@@ -448,7 +440,7 @@ export function buildProgram(io: Io): Command {
     .action(async (id: string | undefined, o: { store: string; open?: boolean }, cmd: Command) => {
       const h = await openStore(o.store);
       try {
-        const r = new Reconciler({ store: h.store, client: OFFLINE_CLIENT, now });
+        const r = new Reconciler({ store: h.store, now });
         if (id) {
           const p = (await r.projectOne('deposit', id)) ?? (await r.projectOne('withdraw', id));
           if (!p) throw new CliError(`Nothing recorded for ${id}.`);
