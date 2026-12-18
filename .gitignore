@@ -13,3 +13,5 @@ playwright-report/
 .data/
 next-env.d.ts
 *.tsbuildinfo
+# written by `next dev`
+apps/panel/AGENTS.md
