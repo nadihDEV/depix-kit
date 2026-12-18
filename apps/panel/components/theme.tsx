@@ -21,7 +21,6 @@ export function ThemeToggle() {
       size="sm"
       className="w-full justify-start text-muted-foreground"
       onClick={() => setTheme(dark ? 'light' : 'dark')}
-      aria-label="Alternar tema claro ou escuro"
     >
       <Sun className="hidden dark:block" />
       <Moon className="dark:hidden" />

@@ -38,12 +38,12 @@ test('deposit detail shows the timeline and divergences', async ({ page }) => {
 
 test('dark mode toggles and persists', async ({ page }) => {
   await page.goto('/deposits');
-  await page.getByRole('button', { name: 'Alternar tema claro ou escuro' }).click();
+  await page.getByRole('button', { name: /^Modo (escuro|claro)$/ }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await shot(page, 'dark-deposits');
-  await page.getByRole('button', { name: 'Alternar tema claro ou escuro' }).click();
+  await page.getByRole('button', { name: /^Modo (escuro|claro)$/ }).click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
 
