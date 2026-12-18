@@ -31,6 +31,11 @@ export interface ScheduleInput {
   provisionalAt?: number | undefined;
   /** Deposit QR expiration (ms), when known. */
   expiresAt?: number | undefined;
+  /**
+   * False when only list rows were seen. `GET /deposits` rows carry just qrId,
+   * status and bankTxId, so the amount and payer need one query by id.
+   */
+  detailsKnown?: boolean | undefined;
 }
 
 /** Interval between status queries for an item, or `null` to stop. */
@@ -62,6 +67,7 @@ export function nextPollAt(
 ): number | null {
   if (item.entityId.startsWith('attempt:')) return null; // recovered via the list, not by id
   if (!item.confirmed && item.provisionalAt !== undefined) return item.provisionalAt;
+  if (item.detailsKnown === false && !item.remoteNotFound) return item.lastObservedAt;
   const interval = pollInterval(item, now, options);
   if (interval === null) return null;
   const base = item.lastPolledAt ?? item.createdAt ?? item.lastObservedAt;
@@ -77,7 +83,7 @@ export function nextPollAt(
 /** Lower is more urgent. Matches the planner order in the architecture notes. */
 export function pollPriority(item: ScheduleInput, now: number): 1 | 2 | 3 | 4 | 5 {
   if (!item.confirmed && item.provisionalAt !== undefined) return 1;
-  if (item.lastPolledAt === undefined) return 2;
+  if (item.lastPolledAt === undefined || item.detailsKnown === false) return 2;
   if (item.status === 'pending' && item.expiresAt !== undefined && item.expiresAt - now < 10 * MIN)
     return 3;
   if (item.lastChangeAt !== undefined && now - item.lastChangeAt < HOUR) return 4;

@@ -62,3 +62,22 @@ describe('schedule', () => {
     expect(pollPriority(item({ lastChangeAt: undefined }), T0)).toBe(5);
   });
 });
+
+describe('list-only items', () => {
+  it('are queried by id right away to fetch the amount and payer', () => {
+    const item = {
+      entity: 'deposit' as const,
+      entityId: 'simqr-FICTICIO-list',
+      status: 'depix_sent',
+      confirmed: true,
+      needsReview: false,
+      remoteNotFound: false,
+      lastPolledAt: 1_000,
+      lastObservedAt: 1_000,
+      detailsKnown: false,
+    };
+    expect(nextPollAt(item, 2_000)).toBe(1_000);
+    expect(pollPriority(item, 2_000)).toBe(2);
+    expect(nextPollAt({ ...item, detailsKnown: true }, 2_000)).toBeGreaterThan(1_000);
+  });
+});

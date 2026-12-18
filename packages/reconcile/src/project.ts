@@ -437,6 +437,7 @@ export function project(
     lastObservedAt: last.observedAt,
     provisionalAt: provisional?.at,
     expiresAt,
+    detailsKnown: latest !== undefined || created !== undefined,
   };
   return {
     ...input,
