@@ -1,5 +1,5 @@
 import 'server-only';
-import { isLoopbackHost, isProductionHost } from '@depix-kit/sdk';
+import { isLoopbackHost, isProductionHost, parseHostList } from '@depix-kit/sdk';
 
 /** Fictitious simulator credentials. Used only on loopback when no env is set. */
 const SIM_CREDENTIALS = {
@@ -25,10 +25,7 @@ function allowed(raw: string, env: NodeJS.ProcessEnv): URL {
   const url = new URL(raw);
   if (isProductionHost(url.hostname))
     throw new Error(`depix-kit panel refuses ${url.hostname}: it never calls the production API.`);
-  const extra = (env.DEPIX_ALLOWED_HOSTS ?? '')
-    .split(',')
-    .map((h) => h.trim().toLowerCase())
-    .filter(Boolean);
+  const extra = parseHostList(env.DEPIX_ALLOWED_HOSTS);
   if (!isLoopbackHost(url.hostname) && !extra.includes(url.hostname.toLowerCase()))
     throw new Error(`Host ${url.hostname} is not loopback; add it to DEPIX_ALLOWED_HOSTS.`);
   return url;

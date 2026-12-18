@@ -170,3 +170,19 @@ describe('systemClock', () => {
     expect(systemClock.now()).toBeGreaterThan(0);
   });
 });
+
+describe('host header helpers', () => {
+  it('parses names and recognizes local hosts', async () => {
+    const { hostHeaderName, isLocalHostHeader, parseHostList } = await import('../src/guard.js');
+    expect(hostHeaderName('LocalHost:3000')).toBe('localhost');
+    expect(hostHeaderName('[::1]:3000')).toBe('::1');
+    expect(hostHeaderName(undefined)).toBe('');
+    expect(isLocalHostHeader('127.0.0.1:3000')).toBe(true);
+    expect(isLocalHostHeader('app.localhost')).toBe(true);
+    expect(isLocalHostHeader('evil.example:3000')).toBe(false);
+    expect(isLocalHostHeader('panel.test:3000', ['panel.test'])).toBe(true);
+    expect(isLocalHostHeader('')).toBe(false);
+    expect(parseHostList(' A.test, ,b.test ')).toEqual(['a.test', 'b.test']);
+    expect(parseHostList(undefined)).toEqual([]);
+  });
+});

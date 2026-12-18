@@ -1,4 +1,9 @@
-import { detectNetwork, isLoopbackHost, normalizeTaxNumber, validateAddress } from '@depix-kit/sdk';
+import {
+  detectNetwork,
+  isLocalHostHeader,
+  normalizeTaxNumber,
+  validateAddress,
+} from '@depix-kit/sdk';
 import { type Context, Hono } from 'hono';
 import type { SimAuth } from './auth.js';
 import { withdrawFee } from './config.js';
@@ -527,9 +532,8 @@ export function createApp(opts: AppOptions): Hono {
   // 127.0.0.1. Requiring a JSON content type forces a CORS preflight (which
   // fails), and the Host check blocks DNS rebinding.
   ctl.use('*', async (c, next) => {
-    const host = (c.req.header('host') ?? new URL(c.req.url).host).toLowerCase();
-    const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.split(':')[0];
-    if (!isLoopbackHost(name ?? '')) return c.json({ ok: false, error: 'host not allowed' }, 421);
+    if (!isLocalHostHeader(c.req.header('host') ?? new URL(c.req.url).host))
+      return c.json({ ok: false, error: 'host not allowed' }, 421);
     if (
       c.req.method === 'POST' &&
       !(c.req.header('content-type') ?? '').includes('application/json')

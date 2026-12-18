@@ -1,4 +1,4 @@
-import { isLoopbackHost, isProductionHost } from '@depix-kit/sdk';
+import { isLoopbackHost, isProductionHost, parseHostList } from '@depix-kit/sdk';
 
 /**
  * Fictitious credentials of the local simulator. Used only when the base URL is
@@ -44,10 +44,7 @@ export function assertAllowedUrl(raw: string, env: Record<string, string | undef
       `Refusing ${host}: depix-kit's CLI never calls the production API. Use the SDK directly in your own code for that.`,
       2,
     );
-  const allowed = (env.DEPIX_ALLOWED_HOSTS ?? '')
-    .split(',')
-    .map((h) => h.trim().toLowerCase())
-    .filter(Boolean);
+  const allowed = parseHostList(env.DEPIX_ALLOWED_HOSTS);
   if (!isLoopbackHost(host) && !allowed.includes(host.toLowerCase()))
     throw new CliError(
       `Refusing ${host}: only loopback hosts are allowed. Add it to DEPIX_ALLOWED_HOSTS to use another test server.`,

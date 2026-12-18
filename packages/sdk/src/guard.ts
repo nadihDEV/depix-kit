@@ -18,6 +18,33 @@ export function isLoopbackHost(hostname: string): boolean {
   return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h.endsWith('.localhost');
 }
 
+/** Host name of a `Host` header value (port and IPv6 brackets removed), lowercased. */
+export function hostHeaderName(header: string | null | undefined): string {
+  const h = (header ?? '').trim().toLowerCase();
+  if (h.startsWith('[')) return h.slice(1, Math.max(1, h.indexOf(']')));
+  return h.split(':')[0] ?? '';
+}
+
+/**
+ * True when a `Host` header names this machine (or one of `extra`). Local
+ * servers use it against DNS rebinding.
+ */
+export function isLocalHostHeader(
+  header: string | null | undefined,
+  extra: readonly string[] = [],
+): boolean {
+  const name = hostHeaderName(header);
+  return name !== '' && (isLoopbackHost(name) || extra.includes(name));
+}
+
+/** Parses a comma-separated host list (env var), lowercased, empties dropped. */
+export function parseHostList(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export interface BaseUrlPolicy {
   allowProduction?: boolean | undefined;
 }
