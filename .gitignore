@@ -10,3 +10,6 @@ coverage/
 !.env.example
 test-results/
 playwright-report/
+.data/
+next-env.d.ts
+*.tsbuildinfo
