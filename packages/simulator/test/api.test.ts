@@ -242,3 +242,27 @@ describe('API surface', () => {
     expect(r.data.dailyLimitResetTime).toMatch(/-03:00$/);
   });
 });
+
+describe('control API is local-only', () => {
+  it('refuses cross-site simple requests and rebinding hosts', async () => {
+    const { sim } = setup();
+    const post = (url: string, headers: Record<string, string>) =>
+      sim.app.fetch(new Request(url, { method: 'POST', headers, body: '{"name":"demo"}' }));
+    // text/plain is what a no-cors fetch from another site sends.
+    expect(
+      (await post('http://127.0.0.1:4010/_sim/scenario', { 'content-type': 'text/plain' })).status,
+    ).toBe(415);
+    expect(
+      (
+        await post('http://127.0.0.1:4010/_sim/scenario', {
+          'content-type': 'application/json',
+          host: 'evil.example:4010',
+        })
+      ).status,
+    ).toBe(421);
+    expect(
+      (await post('http://127.0.0.1:4010/_sim/scenario', { 'content-type': 'application/json' }))
+        .status,
+    ).toBe(200);
+  });
+});
