@@ -17,7 +17,8 @@
     "format": "biome format --write .",
     "check:forbidden": "node tools/check-forbidden.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm check:forbidden && pnpm test",
-    "test:e2e": "pnpm --filter @depix-kit/panel test:e2e"
+    "test:e2e": "pnpm --filter @depix-kit/panel test:e2e",
+    "docs:gen": "node tools/gen-docs.ts && biome format --write docs/sources.md docs/behaviors.md"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
