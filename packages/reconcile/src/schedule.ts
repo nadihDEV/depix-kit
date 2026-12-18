@@ -36,6 +36,8 @@ export interface ScheduleInput {
    * status and bankTxId, so the amount and payer need one query by id.
    */
   detailsKnown?: boolean | undefined;
+  /** When a MED was last opened; restarts the watch horizon of a settled deposit. */
+  medOpenedAt?: number | undefined;
 }
 
 /** Interval between status queries for an item, or `null` to stop. */
@@ -44,7 +46,8 @@ export function pollInterval(
   now: number,
   options: ScheduleOptions = {},
 ): number | null {
-  const sinceChange = now - (item.lastChangeAt ?? item.createdAt ?? item.lastObservedAt);
+  const changedAt = item.lastChangeAt ?? item.createdAt ?? item.lastObservedAt;
+  const sinceChange = now - Math.max(changedAt, item.medOpenedAt ?? 0);
   if (item.remoteNotFound) return HOUR;
   if (item.status === 'under_bank_review') return 6 * HOUR; // "polling again changes nothing"
   if (item.needsReview) return 15 * MIN;
