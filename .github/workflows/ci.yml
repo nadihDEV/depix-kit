@@ -37,3 +37,33 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build workspace packages the panel imports
+        run: pnpm turbo run build --filter=@depix-kit/panel^...
+      - name: Install Chromium
+        run: pnpm --filter @depix-kit/panel exec playwright install --with-deps chromium
+      - name: Playwright (simulator + panel)
+        run: pnpm --filter @depix-kit/panel test:e2e
+      - name: Upload report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            apps/panel/playwright-report
+            apps/panel/test-results
+          retention-days: 7
