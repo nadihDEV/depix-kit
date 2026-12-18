@@ -86,10 +86,31 @@ export class Reconciler {
     return project(await this.#o.store.byEntity(entity, id), this.#projectOptions(now));
   }
 
+  /**
+   * Projects every entity. A write-ahead attempt recorded before its API id
+   * was known (`attempt:<id>`) is left out once the same attempt shows up
+   * linked to a real deposit or withdrawal.
+   */
   async projectAll(now = this.#now()): Promise<Projection[]> {
+    const options = this.#projectOptions(now);
+    const linked = new Set<string>();
+    const pending: Array<{ attemptId: string; observations: Observation[] }> = [];
     const out: Projection[] = [];
     for (const ref of await this.#o.store.entities()) {
-      const p = await this.projectOne(ref.entity, ref.entityId, now);
+      const observations = await this.#o.store.byEntity(ref.entity, ref.entityId);
+      if (ref.entityId.startsWith('attempt:')) {
+        pending.push({ attemptId: ref.entityId.slice('attempt:'.length), observations });
+        continue;
+      }
+      for (const o of observations)
+        if (o.source === 'attempt' && typeof o.payload.attemptId === 'string')
+          linked.add(o.payload.attemptId);
+      const p = project(observations, options);
+      if (p) out.push(p);
+    }
+    for (const a of pending) {
+      if (linked.has(a.attemptId)) continue;
+      const p = project(a.observations, options);
       if (p) out.push(p);
     }
     return out;

@@ -89,6 +89,26 @@ describe('Reconciler against the simulator', () => {
     expect(p?.confirmed).toBe(true);
     expect(p?.divergences.filter((d) => d.severity !== 'info')).toEqual([]);
     expect(report.wakeAt).toBeGreaterThan(t.clock.now());
+    // The write-ahead record made before the id was known is folded away.
+    expect(t.attempts.length).toBeGreaterThan(1);
+    expect((await t.reconciler.projectAll()).map((x) => x.entityId)).toEqual([data.id]);
+  });
+
+  it('keeps an attempt that never got an id', async () => {
+    const t = setup();
+    await t.store.append(
+      fromAttempt({
+        attemptId: 'lost',
+        op: 'deposit',
+        startedAt: T0,
+        request: {},
+        match: {},
+        outcome: 'indeterminate',
+      }),
+    );
+    expect((await t.reconciler.projectAll()).map((x) => [x.entityId, codes(x)])).toEqual([
+      ['attempt:lost', ['INDETERMINATE_CREATE']],
+    ]);
   });
 
   it('flags ids the simulator does not know', async () => {
