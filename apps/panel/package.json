@@ -1,0 +1,36 @@
+{
+  "name": "@depix-kit/panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reconciliation and operations panel for depix-kit (unofficial). Talks to the local simulator by default.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 3000",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port 3000",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@depix-kit/reconcile": "workspace:*",
+    "@depix-kit/sdk": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "geist": "1.10.0",
+    "lucide-react": "^1.94.0",
+    "next": "16.5.3",
+    "next-themes": "^0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@depix-kit/simulator": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "4.3.5"
+  }
+}
