@@ -92,9 +92,9 @@ describe('planPolls', () => {
 describe('sweep', () => {
   it('plans overlapping windows up to now', () => {
     expect(planSweep(T0 - 2 * HOUR, T0)).toEqual([
-      { start: T0 - 2 * HOUR - 10 * MIN, end: T0 - HOUR - 10 * MIN },
-      { start: T0 - HOUR - 20 * MIN, end: T0 - 20 * MIN },
-      { start: T0 - 30 * MIN, end: T0 },
+      { start: T0 - 2 * HOUR - 15 * MIN, end: T0 - HOUR - 15 * MIN },
+      { start: T0 - HOUR - 30 * MIN, end: T0 - 30 * MIN },
+      { start: T0 - 45 * MIN, end: T0 },
     ]);
     expect(planSweep(T0 - 100 * HOUR, T0, { maxWindows: 2 })).toHaveLength(2);
     expect(planSweep(T0 + MIN, T0, { overlapMs: 0 })).toEqual([]);
@@ -148,5 +148,29 @@ describe('sweep', () => {
       severity: 'warn',
       details: { reason: 'bad_secret' },
     });
+  });
+});
+
+describe('consecutive sweeps', () => {
+  it('leave no unchecked gap between short windows', () => {
+    const first = checkSweep({
+      window: { start: T0 - 15 * MIN, end: T0 },
+      items: [],
+      truncated: false,
+      known: [],
+      at: T0,
+    });
+    // Next sweep 5 minutes later: a deposit created right where the first check stopped.
+    const missed = { qrId: 'gap', createdAt: first.checkedTo };
+    const second = checkSweep({
+      window: { start: T0 - 15 * MIN, end: T0 + 5 * MIN },
+      items: [],
+      truncated: false,
+      known: [missed],
+      at: T0 + 5 * MIN,
+      checkFrom: first.checkedTo,
+    });
+    expect(second.observations.map((o) => o.entityId)).toEqual(['gap']);
+    expect(second.checkedTo).toBe(T0 - 5 * MIN);
   });
 });

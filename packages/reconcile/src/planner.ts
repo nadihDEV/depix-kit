@@ -149,7 +149,7 @@ export const SWEEP_SOURCES = cite(['DEPS', 'WH'], {
 export function planSweep(
   cursor: number,
   now: number,
-  { windowMs = 60 * MIN, overlapMs = 10 * MIN, maxWindows = 24 } = {},
+  { windowMs = 60 * MIN, overlapMs = 15 * MIN, maxWindows = 24 } = {},
 ): SweepWindow[] {
   const windows: SweepWindow[] = [];
   let start = cursor - overlapMs;
@@ -165,13 +165,18 @@ export function planSweep(
 export interface SweepResult {
   observations: NewObservation[];
   divergences: Divergence[];
+  /** Creation times below this were checked for absences; pass it as `checkFrom` next time. */
+  checkedTo: number;
 }
 
 /**
  * Turns one swept window into observations. Rows become `poll_list`
- * observations; known deposits created inside the window (minus `marginMs`
- * on both ends, for clock skew) that the list did not return become
- * absences, unless the list was truncated.
+ * observations; known deposits created in `[checkFrom, window.end - marginMs)`
+ * that the list did not return become absences, unless the list was
+ * truncated. `checkFrom` defaults to `window.start + marginMs`; pass the
+ * previous `checkedTo` so consecutive sweeps leave no unchecked gap. Keep
+ * the sweep overlap larger than the margin so `checkFrom` stays inside the
+ * window.
  */
 export function checkSweep(input: {
   window: SweepWindow;
@@ -180,6 +185,7 @@ export function checkSweep(input: {
   known: ReadonlyArray<{ qrId: string; createdAt: number }>;
   at: number;
   marginMs?: number;
+  checkFrom?: number;
   redact?: ObserveOptions['redact'];
 }): SweepResult {
   const o: ObserveOptions = { at: input.at, ...(input.redact ? { redact: input.redact } : {}) };
@@ -194,17 +200,23 @@ export function checkSweep(input: {
         details: { ...input.window },
       }),
     );
-    return { observations, divergences };
+    return { observations, divergences, checkedTo: input.checkFrom ?? input.window.start };
   }
   const margin = input.marginMs ?? 10 * MIN;
+  const from = Math.max(input.checkFrom ?? input.window.start + margin, input.window.start);
+  const to = input.window.end - margin;
   const listed = new Set(input.items.map((i) => i.qrId));
   for (const k of input.known) {
     if (listed.has(k.qrId)) continue;
-    if (k.createdAt < input.window.start + margin || k.createdAt >= input.window.end - margin)
-      continue;
+    if (k.createdAt < from || k.createdAt >= to) continue;
     observations.push(fromListAbsence(k.qrId, input.window, o));
   }
-  return { observations, divergences };
+  // The first sweep has no previous mark: start the mark at `to` so the next sweep checks from there.
+  return {
+    observations,
+    divergences,
+    checkedTo: input.checkFrom === undefined ? to : Math.max(from, to),
+  };
 }
 
 /** A webhook rejected before its body was read. */

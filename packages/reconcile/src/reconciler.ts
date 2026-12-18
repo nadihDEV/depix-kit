@@ -34,6 +34,8 @@ export interface ReconcileState {
   sweepCursor: number;
   /** Next time a sweep is due (ms). */
   nextSweepAt: number;
+  /** Deposits created before this were already checked for absence from the list (ms). */
+  absenceCursor?: number | undefined;
 }
 
 export interface RunReport {
@@ -132,7 +134,16 @@ export class Reconciler {
     const plan = planPolls(now, projections, state.budgets);
     let budgets = plan.budgets;
 
+    const paused = new Set<string>();
+    let polled = 0;
     for (const poll of plan.polls) {
+      if (paused.has(poll.endpoint)) {
+        // Rate-limited this round: give the unused token back and skip.
+        const b = budgets[poll.endpoint];
+        budgets = { ...budgets, [poll.endpoint]: { ...b, tokens: b.tokens + 1 } };
+        continue;
+      }
+      polled++;
       try {
         if (poll.entity === 'deposit') {
           const { data } = await this.#o.client.depositStatus(poll.entityId);
@@ -150,7 +161,7 @@ export class Reconciler {
             [poll.endpoint]: pause(budgets[poll.endpoint], at(), err.retryAfterMs),
           };
           errors.push({ entity: poll.entity, entityId: poll.entityId, message: err.message });
-          break;
+          paused.add(poll.endpoint);
         } else {
           errors.push({
             entity: poll.entity,
@@ -162,12 +173,13 @@ export class Reconciler {
     }
 
     let sweptWindows = 0;
-    let { sweepCursor, nextSweepAt } = state;
+    let { sweepCursor, nextSweepAt, absenceCursor } = state;
     if (now >= nextSweepAt) {
       const known = projections
         .filter(
           (p) =>
             p.entity === 'deposit' &&
+            p.createdKnown &&
             p.createdAt !== undefined &&
             !p.entityId.startsWith('attempt:'),
         )
@@ -190,11 +202,13 @@ export class Reconciler {
             truncated: list.truncated,
             known,
             at: at(),
+            ...(absenceCursor !== undefined ? { checkFrom: absenceCursor } : {}),
             ...(this.#o.redact ? { redact: this.#o.redact } : {}),
           });
           for (const o of result.observations) await append(o);
           global.push(...result.divergences);
           sweepCursor = window.end;
+          absenceCursor = result.checkedTo;
           sweptWindows++;
         } catch (err) {
           if (err instanceof DepixRateLimitError)
@@ -206,10 +220,10 @@ export class Reconciler {
       nextSweepAt = now + (this.#o.sweepEveryMs ?? 5 * 60_000);
     }
 
-    const nextState: ReconcileState = { budgets, sweepCursor, nextSweepAt };
+    const nextState: ReconcileState = { budgets, sweepCursor, nextSweepAt, absenceCursor };
     const wakeAt = plan.wakeAt === null ? nextSweepAt : Math.min(plan.wakeAt, nextSweepAt);
     return {
-      polled: plan.polls.length,
+      polled,
       deferred: plan.deferred,
       sweptWindows,
       appended,

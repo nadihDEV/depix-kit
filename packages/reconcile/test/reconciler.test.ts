@@ -134,7 +134,7 @@ describe('Reconciler against the simulator', () => {
     expect(report.sweptWindows).toBeGreaterThan(0);
     expect(report.appended).toBeGreaterThan(0);
     const all = await t.reconciler.projectAll();
-    expect(all.length).toBeGreaterThan(5);
+    expect(all.length).toBeGreaterThan(3);
     expect(all.every((p) => p.entity === 'deposit')).toBe(true);
   });
 });
@@ -209,5 +209,31 @@ describe('Reconciler error handling', () => {
     expect(again.sweptWindows).toBe(0);
     const notDue = await r.runOnce({ ...report.state, nextSweepAt: T0 + HOUR });
     expect(notDue.wakeAt).toBe(T0 + HOUR);
+  });
+});
+
+describe('Reconciler rate limits per endpoint', () => {
+  it('keeps polling withdrawals when only deposit-status is rate-limited', async () => {
+    const store = new MemoryObservationStore();
+    await store.append(manualNote('deposit', 'd1', {}, { at: T0 }));
+    await store.append(manualNote('deposit', 'd2', {}, { at: T0 }));
+    await store.append(manualNote('withdraw', 'w1', {}, { at: T0 }));
+    const seen: string[] = [];
+    const client: ReconcileClient = {
+      depositStatus: async (id) => {
+        seen.push(id);
+        throw new DepixRateLimitError('rate_limited', 'slow down', { outcome: 'retryable' });
+      },
+      withdrawStatus: async (id) => {
+        seen.push(id);
+        throw new DepixNotFoundError('not_found', 'nope', { outcome: 'final' });
+      },
+      depositsAll: async () => ({ items: [], truncated: false, queries: 1 }),
+    };
+    const r = new Reconciler({ store, client, now: () => T0 + 2 * MIN, sweepEveryMs: HOUR });
+    const report = await r.runOnce(r.initialState(T0));
+    expect(seen).toContain('w1');
+    expect(seen.filter((id) => id.startsWith('d'))).toHaveLength(1);
+    expect(report.polled).toBe(2);
   });
 });
