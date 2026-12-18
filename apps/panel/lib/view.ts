@@ -89,10 +89,18 @@ export function applyFilters(list: Projection[], kind: Kind, f: Filters): Projec
     .filter((p) => f.only !== 'unconfirmed' || !p.confirmed)
     .filter((p) => {
       if (!q) return true;
-      const hay = [p.entityId, String(p.latest?.bankTxId ?? ''), String(amountOf(p) ?? '')]
+      const cents = amountOf(p);
+      const reais = cents === undefined ? '' : (cents / 100).toFixed(2);
+      const hay = [
+        p.entityId,
+        String(p.latest?.bankTxId ?? ''),
+        cents ?? '',
+        reais,
+        reais.replace('.', ','),
+      ]
         .join(' ')
         .toLowerCase();
-      return hay.includes(q.replace(/[^\w.-]/g, ''));
+      return hay.includes(q.replace(/[^\w.,-]/g, ''));
     })
     .sort((a, b) => (b.createdAt ?? b.lastObservedAt) - (a.createdAt ?? a.lastObservedAt));
 }
