@@ -1,0 +1,40 @@
+{
+  "name": "@depix-kit/simulator",
+  "version": "0.1.0",
+  "description": "Local simulator of the Pix2DePix API for depix-kit (unofficial). Fictitious data only; never calls the real API.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "depix-sim": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./fixtures": {
+      "types": "./dist/fixtures.d.ts",
+      "default": "./dist/fixtures.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json && node dist/bin.js",
+    "start": "node dist/bin.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@depix-kit/sdk": "workspace:*",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.3",
+    "zod": "^4.6.7"
+  }
+}
