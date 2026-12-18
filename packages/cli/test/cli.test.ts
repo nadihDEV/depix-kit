@@ -412,3 +412,16 @@ describe('offline commands', () => {
     expect(shape.out).toMatch(/^rejected/);
   });
 });
+
+describe('reconcile show is offline', () => {
+  it('reads the store without API settings or credentials', async () => {
+    const store = join(mkdtempSync(join(tmpdir(), 'depix-show-')), 'show.db');
+    const h = harness('manual', {
+      DEPIX_BASE_URL: 'https://staging.example.test/api',
+      DEPIX_ALLOWED_HOSTS: 'staging.example.test',
+    });
+    const r = await h.cli('--json', 'reconcile', 'show', '--store', store);
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.out)).toEqual([]);
+  });
+});
