@@ -24,6 +24,7 @@ Painel web de conciliação e operação (Next.js). Em `pnpm dev` ele sobe junto
 - A API não lista saques: entram os criados pelo painel ou pela CLI, os que chegam por webhook e os importados pelo id.
 - A API não informa a data de criação na listagem; a coluna "Primeiro registro" é quando o painel viu a operação.
 - Hosts de produção são recusados. Hosts que não são loopback exigem `DEPIX_ALLOWED_HOSTS`.
+- O painel recusa cabeçalho Host que não seja local (proteção contra DNS rebinding).
 - O CSV escapa células que uma planilha executaria como fórmula.
 
 ## Variáveis
@@ -36,6 +37,7 @@ Painel web de conciliação e operação (Next.js). Em `pnpm dev` ele sobe junto
 | `DEPIX_PANEL_URL`                                     | `http://127.0.0.1:3000`                                                      |
 | `DEPIX_PANEL_STORE`                                   | `.data/panel.db` (ou `memory`)                                               |
 | `DEPIX_PANEL_POLL_MS`                                 | `5000`                                                                       |
+| `DEPIX_PANEL_ALLOWED_HOSTS`                           | vazio; nomes extras aceitos no cabeçalho Host além de loopback               |
 | `DEPIX_PANEL_POLLER`, `DEPIX_PANEL_REGISTER_WEBHOOKS` | `off` desliga                                                                |
 
 Referência: documentação pública da API Pix2DePix (docs.eulen.app).
