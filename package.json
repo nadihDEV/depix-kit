@@ -16,7 +16,8 @@
     "lint": "biome ci .",
     "format": "biome format --write .",
     "check:forbidden": "node tools/check-forbidden.ts",
-    "check": "pnpm lint && pnpm typecheck && pnpm check:forbidden && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm check:forbidden && pnpm test",
+    "test:e2e": "pnpm --filter @depix-kit/panel test:e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
