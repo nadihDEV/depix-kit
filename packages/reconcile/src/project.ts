@@ -103,8 +103,6 @@ export function project(
   let latest: Record<string, unknown> | undefined;
   let created: Record<string, unknown> | undefined;
   let attempt = undefined as { outcome: string; at: number; seq: number } | undefined;
-  let medOpened = false;
-  let medOpenedAt: number | undefined;
   /** True only when the creation time came from our own POST (response or attempt). */
   let createdKnown = false;
   let remoteSeen = false;
@@ -290,10 +288,7 @@ export function project(
           unknownOpen = undefined;
         }
         if (provisional) {
-          if (provisional.status === s) {
-            if (provisional.entry) provisional.entry.provisional = false;
-            provisional = null;
-          } else if (canReach(entity, provisional.status, s)) {
+          if (provisional.status === s || canReach(entity, provisional.status, s)) {
             if (provisional.entry) provisional.entry.provisional = false;
             provisional = null;
           } else if (!canReach(entity, s, provisional.status)) {
@@ -331,9 +326,9 @@ export function project(
       }
       case 'med_webhook': {
         if (isDuplicate(o)) break;
-        medOpened = true;
-        medOpenedAt = o.observedAt;
         meds.push(o);
+        // A MED is a change: it restarts the watch horizon and raises polling priority.
+        lastChangeAt = Math.max(lastChangeAt ?? 0, o.observedAt);
         history.push({
           at: o.observedAt,
           seq: o.seq,
@@ -454,7 +449,6 @@ export function project(
     provisionalAt: provisional?.at,
     expiresAt,
     detailsKnown: latest !== undefined || created !== undefined,
-    medOpenedAt,
   };
   return {
     ...input,
@@ -463,7 +457,7 @@ export function project(
     provisional: provisional
       ? { status: provisional.status, at: provisional.at, webhookId: provisional.webhookId }
       : undefined,
-    medOpened,
+    medOpened: meds.length > 0,
     createdKnown,
     latest,
     created,

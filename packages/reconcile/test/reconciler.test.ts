@@ -237,3 +237,13 @@ describe('Reconciler rate limits per endpoint', () => {
     expect(report.polled).toBe(2);
   });
 });
+
+describe('Reconciler without a client', () => {
+  it('projects the store but refuses to run', async () => {
+    const store = new MemoryObservationStore();
+    await store.append(manualNote('deposit', 'd1', { text: 'seed' }, { at: T0 }));
+    const r = new Reconciler({ store, now: () => T0 });
+    expect((await r.projectAll()).map((p) => p.entityId)).toEqual(['d1']);
+    await expect(r.runOnce()).rejects.toThrow(/needs a client/);
+  });
+});

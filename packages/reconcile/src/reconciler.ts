@@ -1,11 +1,10 @@
 import {
-  DepixNotFoundError,
   DepixRateLimitError,
   type DepositListItem,
   type DepositStatusObj,
   type WithdrawStatusObj,
 } from '@depix-kit/sdk';
-import { fromDepositStatus, fromNotFound, fromWithdrawStatus, type Redactor } from './observe.js';
+import { attemptIdOf, isAttemptEntityId, pollOnce, type Redactor } from './observe.js';
 import {
   type Budgets,
   checkSweep,
@@ -52,7 +51,8 @@ export interface RunReport {
 
 export interface ReconcilerOptions extends Omit<ProjectOptions, 'now'> {
   store: ObservationStore;
-  client: ReconcileClient;
+  /** Needed only by `runOnce`; projecting the store works without it. */
+  client?: ReconcileClient;
   now?: () => number;
   redact?: Redactor;
   /** How often to sweep `GET /deposits`. Default 5 minutes. */
@@ -80,10 +80,6 @@ export class Reconciler {
     return { budgets: initialBudgets(now), sweepCursor: now - back, nextSweepAt: now };
   }
 
-  record(observation: NewObservation): Promise<Observation> {
-    return this.#o.store.append(observation);
-  }
-
   async projectOne(entity: EntityKind, id: string, now = this.#now()): Promise<Projection | null> {
     return project(await this.#o.store.byEntity(entity, id), this.#projectOptions(now));
   }
@@ -98,10 +94,18 @@ export class Reconciler {
     const linked = new Set<string>();
     const pending: Array<{ attemptId: string; observations: Observation[] }> = [];
     const out: Projection[] = [];
-    for (const ref of await this.#o.store.entities()) {
-      const observations = await this.#o.store.byEntity(ref.entity, ref.entityId);
-      if (ref.entityId.startsWith('attempt:')) {
-        pending.push({ attemptId: ref.entityId.slice('attempt:'.length), observations });
+    // One ordered read, grouped in memory (instead of one query per entity).
+    const groups = new Map<string, Observation[]>();
+    for (const o of await this.#o.store.since(0)) {
+      const key = `${o.entity}\u0000${o.entityId}`;
+      const g = groups.get(key);
+      if (g) g.push(o);
+      else groups.set(key, [o]);
+    }
+    for (const observations of groups.values()) {
+      const entityId = (observations[0] as Observation).entityId;
+      if (isAttemptEntityId(entityId)) {
+        pending.push({ attemptId: attemptIdOf(entityId), observations });
         continue;
       }
       for (const o of observations)
@@ -119,6 +123,8 @@ export class Reconciler {
   }
 
   async runOnce(state: ReconcileState = this.initialState()): Promise<RunReport> {
+    const client = this.#o.client;
+    if (!client) throw new Error('Reconciler.runOnce needs a client; projecting does not.');
     const now = this.#now();
     const errors: RunReport['errors'] = [];
     const global: Divergence[] = [];
@@ -134,34 +140,20 @@ export class Reconciler {
     const plan = planPolls(now, projections, state.budgets);
     let budgets = plan.budgets;
 
-    const paused = new Set<string>();
     let polled = 0;
     for (const poll of plan.polls) {
-      if (paused.has(poll.endpoint)) {
-        // Rate-limited this round: give the unused token back and skip.
-        const b = budgets[poll.endpoint];
-        budgets = { ...budgets, [poll.endpoint]: { ...b, tokens: b.tokens + 1 } };
-        continue;
-      }
+      // A 429 earlier in this round paused only that endpoint; skip its remaining polls.
+      if (budgets[poll.endpoint].pausedUntil !== undefined) continue;
       polled++;
       try {
-        if (poll.entity === 'deposit') {
-          const { data } = await this.#o.client.depositStatus(poll.entityId);
-          await append(fromDepositStatus(data, obsOpts()));
-        } else {
-          const { data } = await this.#o.client.withdrawStatus(poll.entityId);
-          await append(fromWithdrawStatus(data, obsOpts()));
-        }
+        await append(await pollOnce(client, poll.entity, poll.entityId, obsOpts()));
       } catch (err) {
-        if (err instanceof DepixNotFoundError) {
-          await append(fromNotFound(poll.entity, poll.entityId, obsOpts()));
-        } else if (err instanceof DepixRateLimitError) {
+        if (err instanceof DepixRateLimitError) {
           budgets = {
             ...budgets,
             [poll.endpoint]: pause(budgets[poll.endpoint], at(), err.retryAfterMs),
           };
           errors.push({ entity: poll.entity, entityId: poll.entityId, message: err.message });
-          paused.add(poll.endpoint);
         } else {
           errors.push({
             entity: poll.entity,
@@ -181,14 +173,14 @@ export class Reconciler {
             p.entity === 'deposit' &&
             p.createdKnown &&
             p.createdAt !== undefined &&
-            !p.entityId.startsWith('attempt:'),
+            !isAttemptEntityId(p.entityId),
         )
         .map((p) => ({ qrId: p.entityId, createdAt: p.createdAt as number }));
       for (const window of planSweep(sweepCursor, now)) {
         const bucket = budgets.deposits;
         if (bucket.pausedUntil !== undefined || bucket.tokens < 1) break;
         try {
-          const list = await this.#o.client.depositsAll({
+          const list = await client.depositsAll({
             start: new Date(window.start),
             end: new Date(window.end),
           });

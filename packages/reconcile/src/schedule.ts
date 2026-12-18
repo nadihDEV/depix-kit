@@ -1,5 +1,6 @@
 import { cite } from '@depix-kit/sdk';
 import { SETTLED } from './graph.js';
+import { isAttemptEntityId } from './observe.js';
 import type { EntityKind } from './types.js';
 
 const MIN = 60_000;
@@ -36,8 +37,6 @@ export interface ScheduleInput {
    * status and bankTxId, so the amount and payer need one query by id.
    */
   detailsKnown?: boolean | undefined;
-  /** When a MED was last opened; restarts the watch horizon of a settled deposit. */
-  medOpenedAt?: number | undefined;
 }
 
 /** Interval between status queries for an item, or `null` to stop. */
@@ -46,8 +45,7 @@ export function pollInterval(
   now: number,
   options: ScheduleOptions = {},
 ): number | null {
-  const changedAt = item.lastChangeAt ?? item.createdAt ?? item.lastObservedAt;
-  const sinceChange = now - Math.max(changedAt, item.medOpenedAt ?? 0);
+  const sinceChange = now - (item.lastChangeAt ?? item.createdAt ?? item.lastObservedAt);
   if (item.remoteNotFound) return HOUR;
   if (item.status === 'under_bank_review') return 6 * HOUR; // "polling again changes nothing"
   if (item.needsReview) return 15 * MIN;
@@ -68,7 +66,7 @@ export function nextPollAt(
   now: number,
   options: ScheduleOptions = {},
 ): number | null {
-  if (item.entityId.startsWith('attempt:')) return null; // recovered via the list, not by id
+  if (isAttemptEntityId(item.entityId)) return null; // recovered via the list, not by id
   if (!item.confirmed && item.provisionalAt !== undefined) return item.provisionalAt;
   if (item.detailsKnown === false && !item.remoteNotFound) return item.lastObservedAt;
   const interval = pollInterval(item, now, options);

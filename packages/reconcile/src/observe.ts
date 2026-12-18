@@ -1,4 +1,5 @@
 import {
+  DepixNotFoundError,
   type DepositCreated,
   type DepositListItem,
   type DepositStatusObj,
@@ -98,9 +99,40 @@ export function fromWebhook(
   }
 }
 
+const ATTEMPT_PREFIX = 'attempt:';
+
 /** Entity id of an attempt: the API id once known, else a local placeholder. */
 export function attemptEntityId(attempt: Pick<OperationAttempt, 'attemptId' | 'remoteId'>): string {
-  return attempt.remoteId ?? `attempt:${attempt.attemptId}`;
+  return attempt.remoteId ?? `${ATTEMPT_PREFIX}${attempt.attemptId}`;
+}
+
+/** True for the local placeholder id of an attempt whose API id is unknown. */
+export const isAttemptEntityId = (id: string): boolean => id.startsWith(ATTEMPT_PREFIX);
+
+/** The attempt id inside a placeholder entity id. */
+export const attemptIdOf = (entityId: string): string => entityId.slice(ATTEMPT_PREFIX.length);
+
+/**
+ * Queries one item by id and returns what to record: its status, or a
+ * not-found marker. Other errors (rate limits, network) are thrown.
+ */
+export async function pollOnce(
+  client: {
+    depositStatus(id: string): Promise<{ data: DepositStatusObj }>;
+    withdrawStatus(id: string): Promise<{ data: WithdrawStatusObj }>;
+  },
+  entity: EntityKind,
+  id: string,
+  o: ObserveOptions,
+): Promise<NewObservation> {
+  try {
+    return entity === 'deposit'
+      ? fromDepositStatus((await client.depositStatus(id)).data, o)
+      : fromWithdrawStatus((await client.withdrawStatus(id)).data, o);
+  } catch (err) {
+    if (err instanceof DepixNotFoundError) return fromNotFound(entity, id, o);
+    throw err;
+  }
 }
 
 /**
