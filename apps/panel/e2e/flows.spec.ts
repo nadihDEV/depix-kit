@@ -47,3 +47,8 @@ test('unknown webhook type is 404', async ({ request }) => {
   const res = await request.post('/api/webhooks/nope', { data: {} });
   expect(res.status()).toBe(404);
 });
+
+test('a non-local Host is refused (DNS rebinding guard)', async ({ request }) => {
+  const res = await request.get('/deposits', { headers: { host: 'evil.example:3110' } });
+  expect(res.status()).toBe(421);
+});
