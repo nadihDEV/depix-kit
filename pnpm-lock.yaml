@@ -30,6 +30,16 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
+  packages/reconcile:
+    dependencies:
+      '@depix-kit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+    devDependencies:
+      '@depix-kit/simulator':
+        specifier: workspace:*
+        version: link:../simulator
+
   packages/sdk:
     dependencies:
       zod:

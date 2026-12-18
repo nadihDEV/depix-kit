@@ -1,0 +1,32 @@
+{
+  "name": "@depix-kit/reconcile",
+  "version": "0.1.0",
+  "description": "Pure reconciliation rules for Pix2DePix integrations (unofficial): observations, projection, divergences and a budgeted polling planner.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@depix-kit/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@depix-kit/simulator": "workspace:*"
+  }
+}
