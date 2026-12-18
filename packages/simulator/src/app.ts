@@ -1,4 +1,4 @@
-import { detectNetwork, validateAddress } from '@depix-kit/sdk';
+import { detectNetwork, normalizeTaxNumber, validateAddress } from '@depix-kit/sdk';
 import { type Context, Hono } from 'hono';
 import type { SimAuth } from './auth.js';
 import { withdrawFee } from './config.js';
@@ -332,12 +332,14 @@ export function createApp(opts: AppOptions): Hono {
         );
       splitCents = Math.ceil((b.amountInCents * pct) / 100);
     }
-    const tax = b.endUserTaxNumber as string | undefined;
+    // The docs do not say whether punctuation is allowed; accept both forms.
+    const rawTax = b.endUserTaxNumber as string | undefined;
+    const tax = rawTax === undefined ? undefined : normalizeTaxNumber(rawTax);
     if (tax !== undefined && !/^\d{11}$|^\d{14}$/.test(tax))
-      return refuse(c, 'INVALID_PARAMETER', `Invalid tax-number: ${tax}.`);
+      return refuse(c, 'INVALID_PARAMETER', `Invalid tax-number: ${rawTax}.`);
     if (b.euid !== undefined && tax !== undefined) {
       const u = e.state.users.get(b.euid as string);
-      if (u && u.taxNumber !== tax)
+      if (u && normalizeTaxNumber(u.taxNumber) !== tax)
         return refuse(c, 'CONFLICTING_PARAMETERS', 'endUserTaxNumber does not match the EUID.');
     }
     if (b.amountInCents > e.cfg.depositPerTxLimitCents) {
@@ -467,7 +469,8 @@ export function createApp(opts: AppOptions): Hono {
     }
     if (
       b.taxNumber !== undefined &&
-      (typeof b.taxNumber !== 'string' || !/^\d{11}$|^\d{14}$/.test(b.taxNumber))
+      (typeof b.taxNumber !== 'string' ||
+        !/^\d{11}$|^\d{14}$/.test(normalizeTaxNumber(b.taxNumber)))
     ) {
       return refuse(c, 'INVALID_PARAMETER', `Invalid tax-number: ${String(b.taxNumber)}.`);
     }
