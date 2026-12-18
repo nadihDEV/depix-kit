@@ -40,6 +40,8 @@ export interface Projection extends ScheduleInput {
   confirmedAt?: number | undefined;
   provisional?: { status: string; at: number; webhookId?: string | undefined } | undefined;
   medOpened: boolean;
+  /** True when createdAt is the real creation time (from our POST), not when we first saw it. */
+  createdKnown: boolean;
   /** Latest full payload seen (status query or webhook), redacted. */
   latest?: Record<string, unknown> | undefined;
   /** Payload of the create response, redacted. */
@@ -102,12 +104,16 @@ export function project(
   let created: Record<string, unknown> | undefined;
   let attempt = undefined as { outcome: string; at: number; seq: number } | undefined;
   let medOpened = false;
+  let medOpenedAt: number | undefined;
+  /** True only when the creation time came from our own POST (response or attempt). */
+  let createdKnown = false;
   let remoteSeen = false;
   let notFound = undefined as Observation | undefined;
   let unknownOpen = undefined as Divergence | undefined;
   let absentOpen = undefined as Divergence | undefined;
   const webhookIds = new Set<string>();
-  const webhookHashes = new Set<string>();
+  /** Last payload hash per source: a repeat right after itself is a duplicate; an earlier body coming back is a real change. */
+  const lastHash = new Map<string, string>();
   const webhookStatuses = new Set<string>();
   const changes: Pointer[] = [];
   const postTerminalSeen = new Set<string>();
@@ -143,7 +149,7 @@ export function project(
       });
       return true;
     }
-    if (webhookHashes.has(o.payloadHash)) {
+    if (lastHash.get(o.source) === o.payloadHash) {
       add('DUPLICATE_PAYLOAD', o, { details: { webhookId: o.webhookId } });
       history.push({
         at: o.observedAt,
@@ -155,7 +161,7 @@ export function project(
       return true;
     }
     if (o.webhookId !== undefined) webhookIds.add(o.webhookId);
-    webhookHashes.add(o.payloadHash);
+    lastHash.set(o.source, o.payloadHash);
     return false;
   };
 
@@ -184,6 +190,7 @@ export function project(
         const outcome = String(o.payload.outcome ?? 'pending');
         attempt = { outcome, at: o.observedAt, seq: o.seq };
         createdAt ??= num(o.payload.startedAt) ?? o.observedAt;
+        createdKnown = true;
         history.push({
           at: o.observedAt,
           seq: o.seq,
@@ -196,6 +203,7 @@ export function project(
       case 'create_response': {
         remoteSeen = true;
         createdAt = Math.min(createdAt ?? o.observedAt, o.observedAt);
+        createdKnown = true;
         created = o.payload;
         history.push({ at: o.observedAt, seq: o.seq, kind: 'created', source: o.source });
         break;
@@ -214,7 +222,6 @@ export function project(
         };
         history.push(entry);
         if (s === undefined) break;
-        latest = o.payload;
         if (!isKnownStatus(entity, s)) {
           unknown(o, s);
           break;
@@ -227,6 +234,14 @@ export function project(
           });
           break;
         }
+        if (provisional && isBehind(entity, s, provisional.status)) {
+          add('OUT_OF_ORDER', o, {
+            message: `Webhook says ${s} but an earlier webhook already said ${provisional.status}. Not applied.`,
+            details: { webhook: s, provisional: provisional.status },
+          });
+          break;
+        }
+        latest = o.payload;
         if (confirmed?.status === s && !provisional) break;
         entry.provisional = true;
         flagTransition(provisional?.status ?? confirmed?.status, s, o);
@@ -317,6 +332,7 @@ export function project(
       case 'med_webhook': {
         if (isDuplicate(o)) break;
         medOpened = true;
+        medOpenedAt = o.observedAt;
         meds.push(o);
         history.push({
           at: o.observedAt,
@@ -438,6 +454,7 @@ export function project(
     provisionalAt: provisional?.at,
     expiresAt,
     detailsKnown: latest !== undefined || created !== undefined,
+    medOpenedAt,
   };
   return {
     ...input,
@@ -447,6 +464,7 @@ export function project(
       ? { status: provisional.status, at: provisional.at, webhookId: provisional.webhookId }
       : undefined,
     medOpened,
+    createdKnown,
     latest,
     created,
     attempt: attempt ? { outcome: attempt.outcome, at: attempt.at } : undefined,

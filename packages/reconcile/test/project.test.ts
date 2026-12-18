@@ -272,3 +272,48 @@ describe('project', () => {
     );
   });
 });
+
+describe('review fixes', () => {
+  it('applies a status that returns with a body identical to an earlier webhook', () => {
+    const t = timeline()
+      .hookSame(1, 'delayed', 'wh-1')
+      .hookSame(2, 'under_review', 'wh-2')
+      .hookSame(3, 'delayed', 'wh-3');
+    const p = project(t.list, at(4));
+    expect(codes(p)).not.toContain('DUPLICATE_PAYLOAD');
+    expect(p?.status).toBe('delayed');
+  });
+
+  it('does not let a late webhook move a provisional status backwards', () => {
+    const t = timeline('withdraw', 'simwd-FAKE-1')
+      .hook(1, 'sent', 'wh-1')
+      .hook(2, 'sending', 'wh-2');
+    const p = project(t.list, at(3));
+    expect(p?.status).toBe('sent');
+    expect(codes(p)).toContain('OUT_OF_ORDER');
+    expect(codes(p)).not.toContain('UNEXPECTED_TRANSITION');
+  });
+
+  it('keeps the latest payload when a webhook is not applied', () => {
+    const t = timeline()
+      .poll(0, 'depix_sent', { bankTxId: 'SIMFAKE-1', valueInCents: 500 })
+      .hook(1, 'pending', 'wh-1', { bankTxId: null, valueInCents: 1 });
+    const p = project(t.list, at(2));
+    expect(p?.latest?.bankTxId).toBe('SIMFAKE-1');
+  });
+
+  it('knows the creation time only from our own POST', () => {
+    expect(project(timeline().listed(0, 'pending').list, at(1))?.createdKnown).toBe(false);
+    expect(project(timeline().created(0).list, at(1))?.createdKnown).toBe(true);
+    expect(project(timeline().attempt(0, 'pending').list, at(1))?.createdKnown).toBe(true);
+  });
+
+  it('keeps watching a settled deposit after a late MED', () => {
+    const DAY = 24 * HOUR;
+    const t = timeline()
+      .poll(0, 'depix_sent')
+      .med((89 * DAY) / MIN, 'wh-med');
+    const p = project(t.list, { now: T0 + 91 * DAY });
+    expect(p?.nextPollAt).not.toBeNull();
+  });
+});
