@@ -37,6 +37,8 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+      - name: Behavior and source docs are up to date
+        run: pnpm docs:gen && git diff --exit-code docs/
 
   e2e:
     runs-on: ubuntu-latest
