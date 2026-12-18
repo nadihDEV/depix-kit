@@ -20,7 +20,7 @@
   },
   "overrides": [
     {
-      "includes": ["tools/**", "**/*.test.ts", "**/cli/src/**"],
+      "includes": ["tools/**", "**/*.test.ts", "**/cli/src/**", "**/simulator/src/bin.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
     }
   ]
