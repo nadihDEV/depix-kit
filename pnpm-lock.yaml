@@ -30,6 +30,22 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8))
 
+  packages/cli:
+    dependencies:
+      '@depix-kit/reconcile':
+        specifier: workspace:*
+        version: link:../reconcile
+      '@depix-kit/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      commander:
+        specifier: ^15.1.0
+        version: 15.1.0
+    devDependencies:
+      '@depix-kit/simulator':
+        specifier: workspace:*
+        version: link:../simulator
+
   packages/reconcile:
     dependencies:
       '@depix-kit/sdk':
@@ -475,6 +491,10 @@ packages:
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
+
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
 
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
@@ -1011,6 +1031,8 @@ snapshots:
       js-tokens: 10.0.3
 
   chai@6.3.0: {}
+
+  commander@15.1.0: {}
 
   detect-libc@2.1.2: {}
 

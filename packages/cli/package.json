@@ -1,0 +1,30 @@
+{
+  "name": "@depix-kit/cli",
+  "version": "0.1.0",
+  "description": "Command line for depix-kit (unofficial): talk to the simulator, validate addresses, verify webhooks and reconcile.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "depix-kit": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@depix-kit/reconcile": "workspace:*",
+    "@depix-kit/sdk": "workspace:*",
+    "commander": "^15.1.0"
+  },
+  "devDependencies": {
+    "@depix-kit/simulator": "workspace:*"
+  }
+}
