@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import type * as React from 'react';
 import { Nav } from '@/components/nav';
 import { ThemeProvider, ThemeToggle } from '@/components/theme';
-import { getRuntime } from '@/lib/runtime';
+import { getProjections, getRuntime } from '@/lib/runtime';
 import { openDivergences } from '@/lib/view';
 import './globals.css';
 
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const rt = await getRuntime();
   rt.start();
-  const all = await rt.projections();
+  const all = await getProjections();
   const count = (f: (p: (typeof all)[number]) => boolean) => String(all.filter(f).length);
   const host = new URL(rt.config.baseUrl).host;
   const used = rt.last ? 48 - Math.floor(rt.last.report.state.budgets['deposit-status'].tokens) : 0;

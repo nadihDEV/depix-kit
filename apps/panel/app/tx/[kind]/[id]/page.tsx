@@ -1,4 +1,4 @@
-import { DIVERGENCES } from '@depix-kit/reconcile';
+import { DIVERGENCES, isAttemptEntityId } from '@depix-kit/reconcile';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { addNote, queryNow } from '@/app/actions';
@@ -193,7 +193,7 @@ export default async function Detail({
         <form action={queryNow}>
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="id" value={p.entityId} />
-          <Button type="submit" disabled={p.entityId.startsWith('attempt:')}>
+          <Button type="submit" disabled={isAttemptEntityId(p.entityId)}>
             Consultar agora
           </Button>
         </form>

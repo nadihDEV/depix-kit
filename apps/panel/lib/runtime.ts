@@ -11,6 +11,7 @@ import {
   type RunReport,
 } from '@depix-kit/reconcile';
 import { createDepixClient, type DepixClient, redactingLogger } from '@depix-kit/sdk';
+import { cache } from 'react';
 import { loadConfig, type PanelConfig } from './config';
 
 const STATE_KEY = 'reconcile-state';
@@ -146,6 +147,9 @@ async function registerWithSimulator(config: PanelConfig): Promise<boolean> {
     return false;
   }
 }
+
+/** Projections shared by the layout and the page within one request. */
+export const getProjections = cache(async () => (await getRuntime()).projections());
 
 const KEY = Symbol.for('depix-kit.panel.runtime');
 type Global = typeof globalThis & { [KEY]?: Promise<Runtime> };

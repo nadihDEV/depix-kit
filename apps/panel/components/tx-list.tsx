@@ -1,4 +1,5 @@
-import type { Projection } from '@depix-kit/reconcile';
+import { isAttemptEntityId, type Projection } from '@depix-kit/reconcile';
+import { DEPOSIT_STATUSES, WITHDRAW_STATUSES } from '@depix-kit/sdk';
 import Link from 'next/link';
 import { syncNow } from '@/app/actions';
 import { PageHeader } from '@/components/page-header';
@@ -20,33 +21,9 @@ import {
   summarize,
 } from '@/lib/view';
 
-const STATUSES: Record<Kind, string[]> = {
-  deposit: [
-    'pending',
-    'under_review',
-    'under_bank_review',
-    'approved',
-    'depix_sent',
-    'no_depix_to_send',
-    'expired',
-    'delayed',
-    'will_refund',
-    'error',
-    'canceled',
-    'refunded',
-    'unknown',
-  ],
-  withdraw: [
-    'unsent',
-    'sending',
-    'sent',
-    'returned',
-    'error',
-    'canceled',
-    'refunded',
-    'replaced',
-    'unknown',
-  ],
+const STATUSES: Record<Kind, readonly string[]> = {
+  deposit: DEPOSIT_STATUSES,
+  withdraw: WITHDRAW_STATUSES,
 };
 
 export function TxList({
@@ -236,7 +213,7 @@ export function TxList({
                   </div>
                 </Td>
                 <Td className="text-muted-foreground">
-                  {p.entityId.startsWith('attempt:') ? 'recuperar' : relative(p.nextPollAt, now)}
+                  {isAttemptEntityId(p.entityId) ? 'recuperar' : relative(p.nextPollAt, now)}
                 </Td>
               </Tr>
             );

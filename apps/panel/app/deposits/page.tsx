@@ -1,5 +1,5 @@
 import { TxList } from '@/components/tx-list';
-import { getRuntime } from '@/lib/runtime';
+import { getProjections } from '@/lib/runtime';
 import { parseFilters } from '@/lib/view';
 
 export default async function Deposits({
@@ -7,11 +7,10 @@ export default async function Deposits({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const rt = await getRuntime();
   return (
     <TxList
       kind="deposit"
-      all={await rt.projections()}
+      all={await getProjections()}
       filters={parseFilters(await searchParams)}
       now={Date.now()}
     />

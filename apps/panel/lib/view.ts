@@ -1,4 +1,4 @@
-import { DIVERGENCES, type Divergence, type Projection, SEVERITY_RANK } from '@depix-kit/reconcile';
+import { type Divergence, type Projection, SEVERITY_RANK } from '@depix-kit/reconcile';
 import { detectNetwork } from '@depix-kit/sdk';
 import type { Tone } from '@/components/ui/badge';
 import { DIVERGENCE_PT } from './pt';
@@ -34,13 +34,6 @@ export const SEVERITY_TONE: Record<Divergence['severity'], Tone> = {
   review: 'review',
   error: 'danger',
 };
-export const SEVERITY_LABEL: Record<Divergence['severity'], string> = {
-  error: 'Erro',
-  review: 'Revisão',
-  warn: 'Aviso',
-  info: 'Info',
-};
-
 export const openDivergences = (p: Projection) => p.divergences.filter((d) => !d.resolved);
 
 export function amountOf(p: Projection): number | undefined {
@@ -126,7 +119,6 @@ export const sortBySeverity = (a: Divergence, b: Divergence) =>
 
 export const actionFor = (d: Divergence) => DIVERGENCE_PT[d.code].action;
 export const titleFor = (d: Pick<Divergence, 'code'>) => DIVERGENCE_PT[d.code].title;
-export const sourcesFor = (d: Divergence) => DIVERGENCES[d.code].meta;
 
 /** Prefixes cells that a spreadsheet would run as formulas (CSV injection). */
 export function csvCell(v: unknown): string {

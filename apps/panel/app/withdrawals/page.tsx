@@ -2,7 +2,7 @@ import { trackWithdrawal } from '@/app/actions';
 import { TxList } from '@/components/tx-list';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getRuntime } from '@/lib/runtime';
+import { getProjections } from '@/lib/runtime';
 import { parseFilters } from '@/lib/view';
 
 export default async function Withdrawals({
@@ -10,11 +10,10 @@ export default async function Withdrawals({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const rt = await getRuntime();
   return (
     <TxList
       kind="withdraw"
-      all={await rt.projections()}
+      all={await getProjections()}
       filters={parseFilters(await searchParams)}
       now={Date.now()}
     >

@@ -3,13 +3,13 @@ import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, StatCard } from '@/components/ui/card';
 import { Table, Td, THead, Th, Tr } from '@/components/ui/table';
-import { getRuntime } from '@/lib/runtime';
+import { getProjections, getRuntime } from '@/lib/runtime';
 import { formatCents, formatDate, relative, shortId } from '@/lib/utils';
 import { amountOf, openDivergences, SEVERITY_TONE, statusTone } from '@/lib/view';
 
 export default async function Med() {
   const rt = await getRuntime();
-  const meds = (await rt.projections()).filter((p) => p.medOpened);
+  const meds = (await getProjections()).filter((p) => p.medOpened);
   const store = rt.store;
   const rows = await Promise.all(
     meds.map(async (p) => {

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { StatCard } from '@/components/ui/card';
 import { Table, Td, THead, Th, Tr } from '@/components/ui/table';
-import { getRuntime } from '@/lib/runtime';
+import { getProjections, getRuntime } from '@/lib/runtime';
 import { cn, formatDate, relative, shortId } from '@/lib/utils';
 import { actionFor, SEVERITY_TONE, sortBySeverity, titleFor } from '@/lib/view';
 
@@ -19,7 +19,7 @@ export default async function Divergences({
   const view = tab === 'resolved' || tab === 'all' ? tab : 'open';
   const rt = await getRuntime();
   const now = Date.now();
-  const all = (await rt.projections()).flatMap((p) => p.divergences.map((d) => ({ d, p })));
+  const all = (await getProjections()).flatMap((p) => p.divergences.map((d) => ({ d, p })));
   const open = all.filter((x) => !x.d.resolved);
   const shown = (
     view === 'open' ? open : view === 'resolved' ? all.filter((x) => x.d.resolved) : all

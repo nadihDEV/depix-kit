@@ -1,12 +1,5 @@
 'use server';
-import {
-  type DivergenceCode,
-  fromDepositStatus,
-  fromNotFound,
-  fromWithdrawStatus,
-  manualNote,
-} from '@depix-kit/reconcile';
-import { DepixNotFoundError } from '@depix-kit/sdk';
+import { type DivergenceCode, isAttemptEntityId, manualNote, pollOnce } from '@depix-kit/reconcile';
 import { revalidatePath } from 'next/cache';
 import { getRuntime } from '@/lib/runtime';
 
@@ -20,22 +13,11 @@ export async function syncNow() {
 
 export async function queryNow(form: FormData) {
   const rt = await getRuntime();
-  const kind = kindOf(form.get('kind'));
   const id = String(form.get('id') ?? '');
-  if (!id || id.startsWith('attempt:')) return;
-  try {
-    if (kind === 'deposit') {
-      const { data } = await rt.client.depositStatus(id);
-      await rt.store.append(fromDepositStatus(data, { at: Date.now() }));
-    } else {
-      const { data } = await rt.client.withdrawStatus(id);
-      await rt.store.append(fromWithdrawStatus(data, { at: Date.now() }));
-    }
-  } catch (err) {
-    if (err instanceof DepixNotFoundError)
-      await rt.store.append(fromNotFound(kind, id, { at: Date.now() }));
-    else throw err;
-  }
+  if (!id || isAttemptEntityId(id)) return;
+  await rt.store.append(
+    await pollOnce(rt.client, kindOf(form.get('kind')), id, { at: Date.now() }),
+  );
   revalidatePath('/', 'layout');
 }
 
