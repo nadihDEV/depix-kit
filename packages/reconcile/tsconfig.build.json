@@ -6,7 +6,7 @@
     "rootDir": "src",
     "sourceMap": true,
     "declarationMap": true,
-    "types": []
+    "types": ["node"]
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"]
