@@ -10,13 +10,13 @@ Painel web de conciliação e operação (Next.js). Em `pnpm dev` ele sobe junto
 
 ## Telas
 
-| Rota | O que mostra |
-| --- | --- |
-| `/deposits`, `/withdrawals` | Listas com filtros, status confirmado vs. provisório, exportação CSV |
-| `/tx/:kind/:id` | Linha do tempo (webhooks, consultas, notas), divergências e ações |
-| `/divergences` | Tudo o que webhooks, GETs e a lista de depósitos não concordam |
-| `/med` | MEDs abertos e acompanhamento (desfecho não documentado: suposição) |
-| `/simulator` | Só com simulador local: cenários, pagar Pix, abrir MED, relógio, reenvio de webhooks |
+| Rota                        | O que mostra                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `/deposits`, `/withdrawals` | Listas com filtros, status confirmado vs. provisório, exportação CSV                 |
+| `/tx/:kind/:id`             | Linha do tempo (webhooks, consultas, notas), divergências e ações                    |
+| `/divergences`              | Tudo o que webhooks, GETs e a lista de depósitos não concordam                       |
+| `/med`                      | MEDs abertos e acompanhamento (desfecho não documentado: suposição)                  |
+| `/simulator`                | Só com simulador local: cenários, pagar Pix, abrir MED, relógio, reenvio de webhooks |
 
 ## Regras do painel
 
@@ -28,14 +28,24 @@ Painel web de conciliação e operação (Next.js). Em `pnpm dev` ele sobe junto
 
 ## Variáveis
 
-| Variável | Padrão |
-| --- | --- |
-| `DEPIX_BASE_URL` | `http://127.0.0.1:4010/api` (simulador) |
-| `DEPIX_CLIENT_ID`, `DEPIX_CLIENT_SECRET` | credenciais fictícias do simulador (só em loopback) |
-| `DEPIX_WEBHOOK_SECRETS` | segredo fictício do simulador (só em loopback); vários separados por vírgula |
-| `DEPIX_PANEL_URL` | `http://127.0.0.1:3000` |
-| `DEPIX_PANEL_STORE` | `.data/panel.db` (ou `memory`) |
-| `DEPIX_PANEL_POLL_MS` | `5000` |
-| `DEPIX_PANEL_POLLER`, `DEPIX_PANEL_REGISTER_WEBHOOKS` | `off` desliga |
+| Variável                                              | Padrão                                                                       |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `DEPIX_BASE_URL`                                      | `http://127.0.0.1:4010/api` (simulador)                                      |
+| `DEPIX_CLIENT_ID`, `DEPIX_CLIENT_SECRET`              | credenciais fictícias do simulador (só em loopback)                          |
+| `DEPIX_WEBHOOK_SECRETS`                               | segredo fictício do simulador (só em loopback); vários separados por vírgula |
+| `DEPIX_PANEL_URL`                                     | `http://127.0.0.1:3000`                                                      |
+| `DEPIX_PANEL_STORE`                                   | `.data/panel.db` (ou `memory`)                                               |
+| `DEPIX_PANEL_POLL_MS`                                 | `5000`                                                                       |
+| `DEPIX_PANEL_POLLER`, `DEPIX_PANEL_REGISTER_WEBHOOKS` | `off` desliga                                                                |
 
 Referência: documentação pública da API Pix2DePix (docs.eulen.app).
+
+## Testes
+
+```sh
+pnpm --filter @depix-kit/panel test        # unitários (filtros, CSV, guardas de config)
+pnpm --filter @depix-kit/panel test:e2e    # Playwright: sobe simulador e painel em portas próprias
+CHROME_PATH=/usr/bin/google-chrome pnpm --filter @depix-kit/panel test:e2e   # usa um Chrome já instalado
+```
+
+As capturas ficam em `apps/panel/test-results/screens/`.
