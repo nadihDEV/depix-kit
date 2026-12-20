@@ -1,84 +1,84 @@
 # depix-kit
 
-> **Unofficial project.** depix-kit is not affiliated with, endorsed by or maintained by [removido]. It never calls the production API, ships no credentials, and every piece of data in it is fictitious. Each API behavior is taken from [removido]'s public documentation at [docs.eulen.app](https://docs.eulen.app/) and cited in the code. Anything the docs do not say is marked as an assumption.
+> **Projeto não oficial.** O depix-kit não tem vínculo com a [removido], não é endossado nem mantido por ela. Ele nunca chama a API de produção, não traz credenciais e todos os dados nele são fictícios. Cada comportamento da API vem da documentação pública da [removido] em [docs.eulen.app](https://docs.eulen.app/) e está citado no código. O que a documentação não diz está marcado como suposição.
 
-[Português](README.pt-BR.md) · [Architecture](docs/architecture.md) · [Behaviors and sources](docs/behaviors.md)
+[English](README.md) · [Arquitetura](docs/architecture.md) · [Comportamentos e fontes](docs/behaviors.md)
 
-A toolkit for teams integrating the Pix2DePix API: a typed TypeScript SDK, a local simulator, a reconciliation panel and a CLI.
+Um kit para equipes que integram a API Pix2DePix: um SDK tipado em TypeScript, um simulador local, um painel de conciliação e uma CLI.
 
-![The reconciliation panel running against the simulator](docs/media/panel.gif)
+![O painel de conciliação rodando contra o simulador](docs/media/panel.gif)
 
-## The problem
+## O problema
 
-Integrating a payments API is the easy part. Keeping your books right afterwards is where the work is. From the public docs:
+Integrar uma API de pagamentos é a parte fácil. O trabalho está em manter a contabilidade certa depois. Pela documentação pública:
 
-- **No idempotency key and no client reference.** When a `POST /deposit` times out, you can't tell whether the QR code exists, and retrying may create a second one.
-- **Webhooks are signals, not facts.** They use a shared secret, not a signature. The docs say retries and ordering are best effort, and they contradict each other on the details. A late webhook can describe an older state.
-- **Status is not monotonic.** A deposit that looked final can become `refunded` after a MED (a Pix refund claim). A withdrawal marked `sent` can come back as `returned`.
-- **Lists are capped.** `GET /deposits` returns at most 200 rows with no pagination, and there is no endpoint to list withdrawals at all.
-- **There is no sandbox.** Testing these edge cases against the real API is not an option.
+- **Não há chave de idempotência nem referência do cliente.** Quando um `POST /deposit` estoura o tempo, não dá para saber se o QR code existe, e tentar de novo pode criar um segundo.
+- **Webhooks são sinais, não fatos.** Usam um segredo compartilhado, não uma assinatura. A documentação diz que reenvio e ordem são de melhor esforço, e se contradiz nos detalhes. Um webhook atrasado pode descrever um estado mais antigo.
+- **O status não é monotônico.** Um depósito que parecia final pode virar `refunded` depois de um MED (pedido de devolução do Pix). Um saque marcado como `sent` pode voltar como `returned`.
+- **As listas têm limite.** `GET /deposits` devolve no máximo 200 linhas, sem paginação, e não existe endpoint para listar saques.
+- **Não há sandbox.** Testar esses casos contra a API real não é uma opção.
 
-depix-kit treats every webhook, status query and list row as an observation, works out the confirmed state from them, and shows you each place where they disagree.
+O depix-kit trata cada webhook, consulta de status e linha de lista como uma observação, calcula o estado confirmado a partir delas e mostra cada ponto em que elas discordam.
 
-## Quickstart
+## Começo rápido
 
-Needs Node 22.13+ and pnpm 10.
+Precisa de Node 22.13+ e pnpm 10.
 
 ```sh
 pnpm install
 pnpm dev
-# open http://127.0.0.1:3000
+# abra http://127.0.0.1:3000
 ```
 
-`pnpm dev` starts the simulator on `:4010` with seven days of fictitious history, then starts the panel on `:3000`. The panel registers its own webhooks with the simulator and begins reconciling. Nothing to configure.
+O `pnpm dev` sobe o simulador na porta `:4010` com sete dias de histórico fictício e depois sobe o painel na `:3000`. O painel registra os próprios webhooks no simulador e começa a conciliar. Não há nada para configurar.
 
-## What's inside
+## O que tem dentro
 
-| Package                                      | What it is                                                                                                                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@depix-kit/sdk`](packages/sdk)             | Typed client: JWT refresh, a retry table with a cited source on every row, write-ahead attempts, deposit recovery, address validation per network, webhook verification |
-| [`@depix-kit/simulator`](packages/simulator) | Local stand-in for the API, with scenarios (timeouts, duplicates, out-of-order webhooks, MEDs, rate limits) and a `/_sim` control API                                   |
-| [`@depix-kit/reconcile`](packages/reconcile) | Pure reconciliation engine: append-only observations, projection, 17 divergence types, a polling planner that keeps to 80% of the rate limits                           |
-| [`@depix-kit/cli`](packages/cli)             | `depix-kit` command for scripts and support: create, query, recover, verify webhooks, reconcile                                                                         |
-| [`apps/panel`](apps/panel)                   | Next.js panel: deposit and withdrawal lists, a timeline per transaction, divergences, MEDs, CSV export, dark mode                                                       |
+| Pacote                                       | O que é                                                                                                                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@depix-kit/sdk`](packages/sdk)             | Cliente tipado: renovação do JWT, tabela de retry com fonte citada em cada linha, tentativas gravadas antes do envio, recuperação de depósito, validação de endereço por rede, verificação de webhook |
+| [`@depix-kit/simulator`](packages/simulator) | Substituto local da API, com cenários (timeouts, duplicatas, webhooks fora de ordem, MEDs, limites de taxa) e uma API de controle em `/_sim`                                                          |
+| [`@depix-kit/reconcile`](packages/reconcile) | Motor de conciliação puro: observações só de acréscimo, projeção, 17 tipos de divergência, um planejador de consultas que fica em 80% dos limites de taxa                                             |
+| [`@depix-kit/cli`](packages/cli)             | Comando `depix-kit` para scripts e suporte: criar, consultar, recuperar, verificar webhooks, conciliar                                                                                                |
+| [`apps/panel`](apps/panel)                   | Painel em Next.js: listas de depósitos e saques, linha do tempo por transação, divergências, MEDs, exportação CSV, modo escuro                                                                        |
 
-## Architecture
+## Arquitetura
 
 ```mermaid
 flowchart LR
   SDK["@depix-kit/sdk"]
-  REC["@depix-kit/reconcile<br/>(pure, no I/O)"]
+  REC["@depix-kit/reconcile<br/>(puro, sem I/O)"]
   SIM["@depix-kit/simulator"]
   CLI["@depix-kit/cli"]
   PANEL["apps/panel"]
   CLI -->|SDK| SIM
-  PANEL -->|SDK, server only| SIM
+  PANEL -->|SDK, só no servidor| SIM
   SIM -->|webhooks| PANEL
   PANEL --> REC
   CLI --> REC
-  REC -. types .-> SDK
-  PROD[("production API")]
-  SDK -.-x|blocked by default| PROD
-  CLI -.-x|always blocked| PROD
-  PANEL -.-x|always blocked| PROD
+  REC -. tipos .-> SDK
+  PROD[("API de produção")]
+  SDK -.-x|bloqueada por padrão| PROD
+  CLI -.-x|sempre bloqueada| PROD
+  PANEL -.-x|sempre bloqueada| PROD
 ```
 
-The production host is blocked three times over. The SDK has no default URL and refuses the production host unless you pass `allowProduction: true`, which this repository never does. The CLI and the panel refuse it with no override. Tests run with outbound network blocked, and CI scans the repository for the host. More in [docs/architecture.md](docs/architecture.md).
+O host de produção está bloqueado em três camadas. O SDK não tem URL padrão e recusa o host de produção a menos que você passe `allowProduction: true`, o que este repositório nunca faz. A CLI e o painel recusam sem exceção. Os testes rodam com a rede externa bloqueada, e a CI procura o host no repositório. Mais em [docs/architecture.md](docs/architecture.md).
 
-## SDK examples
+## Exemplos do SDK
 
-Create a deposit, and recover it if the response is lost:
+Criar um depósito e recuperá-lo se a resposta se perder:
 
 ```ts
 import { createDepixClient, DepixIndeterminateOperationError } from '@depix-kit/sdk';
 
 const client = createDepixClient({
-  baseUrl: 'http://127.0.0.1:4010/api', // the simulator
+  baseUrl: 'http://127.0.0.1:4010/api', // o simulador
   credentials: {
     clientId: process.env.DEPIX_CLIENT_ID!,
     clientSecret: process.env.DEPIX_CLIENT_SECRET!,
   },
-  onAttempt: (attempt) => db.saveAttempt(attempt), // write-ahead record of every POST
+  onAttempt: (attempt) => db.saveAttempt(attempt), // registro de cada POST antes do envio
 });
 
 try {
@@ -86,84 +86,84 @@ try {
   console.log(data.id, data.qrCopyPaste);
 } catch (err) {
   if (!(err instanceof DepixIndeterminateOperationError)) throw err;
-  // The QR code may exist. Do not resend: look for it.
+  // O QR code pode existir. Não reenvie: procure.
   const found = await client.recoverDeposit(err.attempt, { knownIds: await db.knownQrIds() });
-  if (found.kind === 'found') console.log('it was created:', found.deposit.qrId);
+  if (found.kind === 'found') console.log('foi criado:', found.deposit.qrId);
 }
 ```
 
-Receive webhooks (any framework that speaks `Request` and `Response`):
+Receber webhooks (qualquer framework que use `Request` e `Response`):
 
 ```ts
 import { createWebhookHandler } from '@depix-kit/sdk';
 
 export const POST = createWebhookHandler({
   type: 'deposit',
-  secrets: [process.env.DEPIX_WEBHOOK_SECRET!], // more than one lets you rotate
+  secrets: [process.env.DEPIX_WEBHOOK_SECRET!], // mais de um permite fazer rotação
   async onEvent(event, { webhookId }) {
-    await queue.push({ qrId: event.qrId, webhookId }); // then confirm with GET /deposit-status
+    await queue.push({ qrId: event.qrId, webhookId }); // depois confirme com GET /deposit-status
   },
 });
 ```
 
-Check a payout address before using it:
+Conferir um endereço antes de usá-lo:
 
 ```ts
 import { validateAddress } from '@depix-kit/sdk';
 
 const v = validateAddress(address, { purpose: 'deposit' });
-if (!v.valid) throw new Error(v.message); // wrong network, bad checksum, unsupported prefix
+if (!v.valid) throw new Error(v.message); // rede errada, checksum inválido, prefixo não suportado
 ```
 
-## Retry strategy
+## Estratégia de retry
 
-The API has no idempotency key, so the SDK never repeats a write unless the API guarantees that nothing was created. The policy is a data table (`RETRY_RULES`), and every row cites the docs.
+A API não tem chave de idempotência, então o SDK nunca repete uma escrita, a não ser quando a API garante que nada foi criado. A política é uma tabela de dados (`RETRY_RULES`), e cada linha cita a documentação.
 
-| Situation                                             | Reads                         | Writes                                |
-| ----------------------------------------------------- | ----------------------------- | ------------------------------------- |
-| 401                                                   | refresh the token, retry once | refresh the token, retry once*        |
-| 429 with `Retry-After`                                | wait, retry                   | wait, retry                           |
-| 503 with `Retry-After` (maintenance, nothing created) | wait, retry                   | wait, retry                           |
-| 500, 502, 503 without `Retry-After`                   | backoff with jitter           | **stop: indeterminate**, run recovery |
-| network failure or client timeout                     | backoff with jitter           | **stop: indeterminate***              |
-| 4xx, 422 compliance, 520 business rejection           | fail                          | fail                                  |
+| Situação                                         | Leituras                      | Escritas                                    |
+| ------------------------------------------------ | ----------------------------- | ------------------------------------------- |
+| 401                                              | renova o token, tenta uma vez | renova o token, tenta uma vez*              |
+| 429 com `Retry-After`                            | espera, tenta de novo         | espera, tenta de novo                       |
+| 503 com `Retry-After` (manutenção, nada criado)  | espera, tenta de novo         | espera, tenta de novo                       |
+| 500, 502, 503 sem `Retry-After`                  | backoff com jitter            | **para: indeterminado**, roda a recuperação |
+| falha de rede ou timeout do cliente              | backoff com jitter            | **para: indeterminado***                    |
+| 4xx, 422 de compliance, 520 de recusa de negócio | falha                         | falha                                       |
 
-\* Assumption, listed in [docs/behaviors.md](docs/behaviors.md).
+\* Suposição, listada em [docs/behaviors.md](docs/behaviors.md).
 
-An indeterminate deposit can be found with `recoverDeposit`, which lists deposits around the attempt and matches on the amount and expiration. A withdrawal can't be recovered that way, because no endpoint lists withdrawals. Always send `timeout`, so that an unknown withdrawal expires unfunded before you try again.
+Um depósito indeterminado pode ser encontrado com `recoverDeposit`, que lista os depósitos em volta da tentativa e compara valor e expiração. Um saque não pode ser recuperado assim, porque nenhum endpoint lista saques. Sempre envie `timeout`, para que um saque desconhecido expire sem fundos antes de você tentar de novo.
 
-## How reconciliation works
+## Como a conciliação funciona
 
-1. Every input is stored as an observation and never changed: the create response, each webhook, each status query, each list row, each manual note.
-2. A projection folds an item's observations into its state. A status query is the authority; a webhook stays provisional until a query confirms it.
-3. When the inputs disagree, a divergence is raised with a severity, an action and its sources. Examples: a webhook the status query contradicts, a status change with no webhook, a deposit missing from the list, a MED on an unknown deposit.
-4. A planner decides what to query next and keeps to 80% of each documented rate limit. New items are queried every minute, settled ones less often, and settled deposits are watched for 90 days because MEDs come late. The 90 days is an assumption you can configure.
+1. Toda entrada é guardada como observação e nunca é alterada: a resposta de criação, cada webhook, cada consulta de status, cada linha de lista, cada anotação manual.
+2. Uma projeção junta as observações de um item no seu estado. A consulta de status é a autoridade; um webhook fica provisório até uma consulta confirmar.
+3. Quando as entradas discordam, surge uma divergência com severidade, ação e fontes. Exemplos: um webhook que a consulta de status contradiz, uma mudança de status sem webhook, um depósito que sumiu da lista, um MED de um depósito desconhecido.
+4. Um planejador decide o que consultar em seguida e fica em 80% de cada limite de taxa documentado. Itens novos são consultados a cada minuto, os resolvidos com menos frequência, e depósitos resolvidos ficam em observação por 90 dias, porque MEDs chegam tarde. Os 90 dias são uma suposição que você pode configurar.
 
-## Development
+## Desenvolvimento
 
 ```sh
-pnpm test        # unit and integration tests (Vitest), coverage ≥ 90% on the SDK and reconcile
-pnpm test:e2e    # Playwright: starts a fresh simulator and panel
+pnpm test        # testes unitários e de integração (Vitest), cobertura ≥ 90% no SDK e no reconcile
+pnpm test:e2e    # Playwright: sobe um simulador e um painel novos
 pnpm lint        # Biome
 pnpm typecheck
-pnpm docs:gen    # regenerates docs/sources.md and docs/behaviors.md from the code
+pnpm docs:gen    # regenera docs/sources.md e docs/behaviors.md a partir do código
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap
 
-- [ ] Publish the packages on npm (not done yet; it needs maintainer approval)
-- [ ] OpenAPI document generated from the Zod schemas
-- [ ] Postgres observation store next to SQLite
-- [ ] Panel: sign-in, and the reconciler running as a separate worker
-- [ ] Re-check the behaviors marked as assumptions as the public docs change
-- [ ] English translation of the panel
+- [ ] Publicar os pacotes no npm (ainda não feito; depende de aprovação dos mantenedores)
+- [ ] Documento OpenAPI gerado a partir dos schemas Zod
+- [ ] Armazenamento de observações em Postgres ao lado do SQLite
+- [ ] Painel: login, e o conciliador rodando como worker separado
+- [ ] Revisar os comportamentos marcados como suposição conforme a documentação pública mudar
+- [ ] Tradução do painel para inglês
 
-## Credits
+## Créditos
 
-All API knowledge comes from [removido]'s public Pix2DePix documentation at [docs.eulen.app](https://docs.eulen.app/). Every page used is listed in [docs/sources.md](docs/sources.md). depix-kit is a community project and has no relationship with [removido].
+Todo o conhecimento da API vem da documentação pública do Pix2DePix da [removido] em [docs.eulen.app](https://docs.eulen.app/). Cada página usada está listada em [docs/sources.md](docs/sources.md). O depix-kit é um projeto da comunidade e não tem relação com a [removido].
 
-## License
+## Licença
 
 [MIT](LICENSE)
