@@ -1,6 +1,6 @@
 # @depix-kit/simulator
 
-> **Unofficial.** Not affiliated with or endorsed by [removido]. All data is fictitious.
+> **Unofficial.** Independent, not affiliated with or endorsed by the API operator. All data is fictitious.
 > The simulator never talks to the real API.
 
 Local mock of the Pix2DePix API, built from the public documentation

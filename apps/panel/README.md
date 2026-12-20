@@ -1,6 +1,6 @@
 # @depix-kit/panel
 
-> **Projeto não oficial.** Sem vínculo com a [removido]. Todos os dados são fictícios e vêm do simulador local.
+> **Projeto não oficial.** Sem vínculo com a empresa que opera a API. Todos os dados são fictícios e vêm do simulador local.
 
 Painel web de conciliação e operação (Next.js). Em `pnpm dev` ele sobe junto com o simulador, sem configuração:
 

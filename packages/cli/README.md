@@ -1,6 +1,6 @@
 # @depix-kit/cli
 
-> **Unofficial.** Not affiliated with or endorsed by [removido]. It talks to the local
+> **Unofficial.** Independent, not affiliated with or endorsed by the API operator. It talks to the local
 > simulator, or to a test host you list in `DEPIX_ALLOWED_HOSTS`. The production
 > API host is refused with no override.
 

@@ -1,6 +1,6 @@
 # depix-kit
 
-> **Unofficial project.** depix-kit is not affiliated with, endorsed by or maintained by [removido]. It never calls the production API, ships no credentials, and every piece of data in it is fictitious. Each API behavior is taken from [removido]'s public documentation at [docs.eulen.app](https://docs.eulen.app/) and cited in the code. Anything the docs do not say is marked as an assumption.
+> **Unofficial project.** depix-kit is an independent project, not affiliated with, endorsed by or maintained by the company that operates the API. It never calls the production API, ships no credentials, and every piece of data in it is fictitious. Each API behavior is taken from the public documentation at [docs.eulen.app](https://docs.eulen.app/) and cited in the code. Anything the docs do not say is marked as an assumption.
 
 [Português](README.md) · [Architecture](docs/architecture.md) · [Behaviors and sources](docs/behaviors.md)
 
@@ -147,7 +147,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
-All API knowledge comes from [removido]'s public Pix2DePix documentation at [docs.eulen.app](https://docs.eulen.app/). Every page used is listed in [docs/sources.md](docs/sources.md). depix-kit is a community project and has no relationship with [removido].
+All API knowledge comes from the public Pix2DePix documentation at [docs.eulen.app](https://docs.eulen.app/). Every page used is listed in [docs/sources.md](docs/sources.md). depix-kit is a community project, independent of the company that operates the API.
 
 ## License
 

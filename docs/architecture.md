@@ -1,6 +1,6 @@
 # Architecture
 
-> depix-kit is an unofficial project with no relationship to [removido]. Every API behavior described here comes from the public documentation at [docs.eulen.app](https://docs.eulen.app/). Source codes in brackets, like [DEP] or [WH], point to the table in [sources.md](sources.md). Behaviors the docs do not state are marked **assumption**; the full list is in [behaviors.md](behaviors.md).
+> depix-kit is an independent, unofficial project with no relationship to the company that operates the API. Every API behavior described here comes from the public documentation at [docs.eulen.app](https://docs.eulen.app/). Source codes in brackets, like [DEP] or [WH], point to the table in [sources.md](sources.md). Behaviors the docs do not state are marked **assumption**; the full list is in [behaviors.md](behaviors.md).
 
 ## Decisions at a glance
 

@@ -20,7 +20,7 @@ for (const [path, title] of PAGES) {
     const check = watchConsole(page);
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page.getByText('Projeto não oficial, sem vínculo com a [removido].')).toBeVisible();
+    await expect(page.getByText('Projeto não oficial e independente.')).toBeVisible();
     await shot(page, `light${path.replace('/', '-')}`);
     check();
   });

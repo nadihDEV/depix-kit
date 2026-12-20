@@ -1,7 +1,7 @@
 /**
  * @depix-kit/sdk — unofficial TypeScript SDK for the Pix2DePix API.
  *
- * Not affiliated with [removido]. Every behavior is based on the public docs at
+ * Independent, not affiliated with the API operator. Every behavior is based on the public docs at
  * https://docs.eulen.app/ or marked as an assumption.
  * @packageDocumentation
  */

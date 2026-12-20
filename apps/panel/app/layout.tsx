@@ -74,8 +74,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </aside>
             <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 py-6">
               <p role="note" className="rounded-lg bg-notice-soft px-3.5 py-2 text-xs text-notice">
-                Projeto não oficial, sem vínculo com a [removido]. Todos os dados são fictícios e vêm do
-                simulador local.
+                Projeto não oficial e independente. Todos os dados são fictícios e vêm do simulador
+                local.
               </p>
               {children}
             </main>

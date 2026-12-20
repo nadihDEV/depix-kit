@@ -9,7 +9,7 @@ import { cite } from './sources.js';
 
 /**
  * Facts about webhook delivery the code relies on. There is no signature or
- * HMAC: [removido] sends the secret you registered, verbatim, after `Basic `.
+ * HMAC: the API sends the secret you registered, verbatim, after `Basic `.
  */
 export const WEBHOOK_RULES = {
   auth: cite(['WH', 'WHD', 'TS'], {

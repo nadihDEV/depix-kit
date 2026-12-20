@@ -1,7 +1,7 @@
 /**
  * Registry of the public documentation pages every behavior in this SDK is based on.
  *
- * depix-kit is an unofficial project. These links point to [removido]'s public
+ * depix-kit is an unofficial project. These links point to the public
  * Pix2DePix documentation, which is the reference for this code. Codes match
  * the research notes in the repository (`docs/sources.md`).
  */

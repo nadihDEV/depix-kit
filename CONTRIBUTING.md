@@ -7,7 +7,7 @@ Thanks for helping. depix-kit is an unofficial community project, so a few rules
 - **Never point anything at the production API.** Not in code, tests, examples or docs. Use the simulator. CI scans the repository for the production host and fails if it finds it.
 - **No real data.** No real names, CPFs, Pix keys, addresses, tokens or credentials, not even in a test. Fictitious data follows the patterns in `packages/simulator/src/fixtures.ts`: names starting with "FICTÍCIO", repeated-digit CPFs such as `111.111.111-11`, Pix keys under `@exemplo.invalid`.
 - **Cite every API behavior.** If you add or change how the SDK, simulator or reconciler handles the API, add the source (a code from `packages/sdk/src/sources.ts`) to the schema `.meta()` or to the rule table. If the docs don't say it, mark it as an assumption and make it configurable when you can.
-- **No [removido] branding.** No logos, colors or domains other than the documentation links.
+- **No third-party branding.** No company names, logos, colors or domains other than the documentation links. CI checks this.
 
 ## Setup
 

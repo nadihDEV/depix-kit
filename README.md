@@ -1,6 +1,6 @@
 # depix-kit
 
-> **Projeto não oficial.** O depix-kit não tem vínculo com a [removido], não é endossado nem mantido por ela. Ele nunca chama a API de produção, não traz credenciais e todos os dados nele são fictícios. Cada comportamento da API vem da documentação pública da [removido] em [docs.eulen.app](https://docs.eulen.app/) e está citado no código. O que a documentação não diz está marcado como suposição.
+> **Projeto não oficial.** O depix-kit é independente: não tem vínculo com a empresa que opera a API, nem é endossado ou mantido por ela. Ele nunca chama a API de produção, não traz credenciais e todos os dados nele são fictícios. Cada comportamento da API vem da documentação pública em [docs.eulen.app](https://docs.eulen.app/) e está citado no código. O que a documentação não diz está marcado como suposição.
 
 [English](README.en.md) · [Arquitetura](docs/architecture.md) · [Comportamentos e fontes](docs/behaviors.md)
 
@@ -147,7 +147,7 @@ Veja o [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Créditos
 
-Todo o conhecimento da API vem da documentação pública do Pix2DePix da [removido] em [docs.eulen.app](https://docs.eulen.app/). Cada página usada está listada em [docs/sources.md](docs/sources.md). O depix-kit é um projeto da comunidade e não tem relação com a [removido].
+Todo o conhecimento da API vem da documentação pública do Pix2DePix em [docs.eulen.app](https://docs.eulen.app/). Cada página usada está listada em [docs/sources.md](docs/sources.md). O depix-kit é um projeto da comunidade, independente da empresa que opera a API.
 
 ## Licença
 

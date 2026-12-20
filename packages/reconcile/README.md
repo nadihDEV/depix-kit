@@ -1,6 +1,6 @@
 # @depix-kit/reconcile
 
-> **Unofficial.** Not affiliated with or endorsed by [removido]. Examples use fictitious data.
+> **Unofficial.** Independent, not affiliated with or endorsed by the API operator. Examples use fictitious data.
 
 Pure reconciliation rules for Pix2DePix integrations. No network or disk access:
 you feed it observations (create responses, webhooks, status queries, list rows,
