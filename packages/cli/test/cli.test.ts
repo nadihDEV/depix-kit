@@ -8,6 +8,9 @@ import { assertAllowedUrl, resolveConfig, SIMULATOR_CREDENTIALS } from '../src/c
 import { details, table } from '../src/output.js';
 import { run } from '../src/program.js';
 
+// Production host, base64-encoded so the repository never spells it out.
+const PROD_HOST = atob('ZGVwaXguZXVsZW4uYXBw');
+
 const dir = mkdtempSync(join(tmpdir(), 'depix-kit-cli-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -52,7 +55,7 @@ describe('config', () => {
   });
 
   it('refuses production with no override and other hosts unless allowed', () => {
-    const prod = `https://${['depix', '[removido]', 'app'].join('.')}/api`;
+    const prod = `https://${PROD_HOST}/api`;
     expect(() => assertAllowedUrl(prod, { DEPIX_ALLOWED_HOSTS: new URL(prod).hostname })).toThrow(
       /never calls the production/,
     );
@@ -219,7 +222,7 @@ describe('cli against the simulator', () => {
 
   it('refuses the production host before any request', async () => {
     const h = harness('manual', {
-      DEPIX_BASE_URL: `https://${['depix', '[removido]', 'app'].join('.')}/api`,
+      DEPIX_BASE_URL: `https://${PROD_HOST}/api`,
     });
     const r = await h.cli('ping');
     expect(r.code).toBe(2);

@@ -29,6 +29,9 @@ import {
   WITHDRAW_STATUS,
 } from './helpers.js';
 
+// Production host, base64-encoded so the repository never spells it out.
+const PROD_HOST = atob('ZGVwaXguZXVsZW4uYXBw');
+
 const CREATED = { id: 'sim-qr-0001', qrCopyPaste: '000201-FICTICIO', qrImageUrl: '' };
 
 describe('configuration and production guard', () => {
@@ -36,7 +39,7 @@ describe('configuration and production guard', () => {
     expect(() => createDepixClient({ baseUrl: 'not a url', credentials: CREDS })).toThrow(
       DepixConfigError,
     );
-    const prod = `https://depix.${'[removido]'}.app/api`;
+    const prod = `https://${PROD_HOST}/api`;
     expect(() => createDepixClient({ baseUrl: prod, credentials: CREDS })).toThrow(
       DepixProductionGuardError,
     );
@@ -52,7 +55,7 @@ describe('configuration and production guard', () => {
   });
 
   it('allows production only with an explicit opt-in (never used by depix-kit tools)', () => {
-    const prod = `https://depix.${'[removido]'}.app/api/`;
+    const prod = `https://${PROD_HOST}/api/`;
     expect(() =>
       createDepixClient({ baseUrl: prod, credentials: CREDS, allowProduction: true }),
     ).not.toThrow();

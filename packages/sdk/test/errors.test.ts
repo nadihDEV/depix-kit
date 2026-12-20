@@ -20,6 +20,7 @@ import {
   parseRetryAfter,
   RETRY_RULES,
   ruleForStatus,
+  SOURCES,
 } from '../src/index.js';
 
 const env = (response: Record<string, unknown>) => JSON.stringify({ response, async: false });
@@ -205,7 +206,7 @@ describe('retry table', () => {
   it('every rule cites at least one source', () => {
     for (const rule of Object.values(RETRY_RULES)) {
       expect(rule.sources.length).toBeGreaterThan(0);
-      for (const s of rule.sources) expect(s).toMatch(/^https:\/\/docs\.[removido]\.app\//);
+      for (const s of rule.sources) expect(Object.values(SOURCES)).toContain(s);
     }
   });
 

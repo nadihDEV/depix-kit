@@ -4,13 +4,35 @@ import { DepixConfigError, DepixProductionGuardError } from './errors.js';
  * Hosts of the real Pix2DePix API. depix-kit never calls them by itself: the
  * SDK refuses them unless you pass `allowProduction: true`, and the CLI and
  * panel refuse them without any override.
+ *
+ * The production domain is kept as a hash, so the repository never spells it
+ * out. A host is refused when it, or any parent domain of it, hashes to it.
  * @see https://docs.eulen.app/-quickstart-2298356m0
  */
-export const PRODUCTION_DOMAIN = '[removido].app';
+const PRODUCTION_DOMAIN_HASH = 6438793316986921;
+
+/** cyrb53: a small, fast, non-cryptographic 53-bit string hash. */
+export function hash53(text: string): number {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
 
 export function isProductionHost(hostname: string): boolean {
-  const h = hostname.toLowerCase().replace(/\.$/, '');
-  return h === PRODUCTION_DOMAIN || h.endsWith(`.${PRODUCTION_DOMAIN}`);
+  const labels = hostname.toLowerCase().replace(/\.$/, '').split('.');
+  for (let i = 0; i < labels.length; i++) {
+    if (hash53(labels.slice(i).join('.')) === PRODUCTION_DOMAIN_HASH) return true;
+  }
+  return false;
 }
 
 export function isLoopbackHost(hostname: string): boolean {

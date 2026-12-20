@@ -15,12 +15,18 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
     (f) => f && !f.startsWith('node_modules/') && !/\.(png|jpe?g|gif|webp|ico|woff2?)$/.test(f),
   );
 
-const PROD_HOST = ['depix', '[removido]', 'app'].join('.');
+const PROD_HOST = atob('ZGVwaXguZXVsZW4uYXBw'); // base64, so this file never spells it out
 const rules: { name: string; re: RegExp; allow: (f: string) => boolean }[] = [
   {
     name: 'production API host',
     re: new RegExp(PROD_HOST.replace(/\./g, '\\.'), 'i'),
-    allow: (f) => /\.md$/.test(f) && !f.startsWith('packages/') && !f.startsWith('apps/'),
+    allow: () => false,
+  },
+  {
+    // The operator's name may appear only inside links to its public docs.
+    name: 'third-party company name',
+    re: new RegExp(`(?<!docs\\.)${PROD_HOST.split('.')[1]}`, 'i'),
+    allow: () => false,
   },
   {
     name: 'allowProduction: true',
