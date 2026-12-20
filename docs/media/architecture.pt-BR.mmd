@@ -1,0 +1,14 @@
+flowchart TB
+  CLI["@depix-kit/cli"]
+  PANEL["apps/panel<br/>(Next.js)"]
+  REC["@depix-kit/reconcile<br/>motor puro, sem I/O"]
+  SDK["@depix-kit/sdk"]
+  SIM["@depix-kit/simulator<br/>local, dados fictícios"]
+  PROD[("API de produção")]
+  CLI --> REC
+  PANEL --> REC
+  CLI --> SDK
+  PANEL -->|só no servidor| SDK
+  SDK -->|HTTP, só loopback| SIM
+  SIM -->|webhooks| PANEL
+  SDK -.-x|bloqueada| PROD

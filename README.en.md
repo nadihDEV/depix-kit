@@ -2,7 +2,7 @@
 
 > **Unofficial project.** depix-kit is not affiliated with, endorsed by or maintained by [removido]. It never calls the production API, ships no credentials, and every piece of data in it is fictitious. Each API behavior is taken from [removido]'s public documentation at [docs.eulen.app](https://docs.eulen.app/) and cited in the code. Anything the docs do not say is marked as an assumption.
 
-[Português](README.pt-BR.md) · [Architecture](docs/architecture.md) · [Behaviors and sources](docs/behaviors.md)
+[Português](README.md) · [Architecture](docs/architecture.md) · [Behaviors and sources](docs/behaviors.md)
 
 A toolkit for teams integrating the Pix2DePix API: a typed TypeScript SDK, a local simulator, a reconciliation panel and a CLI.
 
@@ -44,24 +44,9 @@ pnpm dev
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  SDK["@depix-kit/sdk"]
-  REC["@depix-kit/reconcile<br/>(pure, no I/O)"]
-  SIM["@depix-kit/simulator"]
-  CLI["@depix-kit/cli"]
-  PANEL["apps/panel"]
-  CLI -->|SDK| SIM
-  PANEL -->|SDK, server only| SIM
-  SIM -->|webhooks| PANEL
-  PANEL --> REC
-  CLI --> REC
-  REC -. types .-> SDK
-  PROD[("production API")]
-  SDK -.-x|blocked by default| PROD
-  CLI -.-x|always blocked| PROD
-  PANEL -.-x|always blocked| PROD
-```
+![Architecture: the CLI and the panel use the SDK and the reconcile engine; the SDK talks only to the local simulator, and the production API is blocked](docs/media/architecture.en.png)
+
+<sub>Diagram source: [docs/media/architecture.en.mmd](docs/media/architecture.en.mmd)</sub>
 
 The production host is blocked three times over. The SDK has no default URL and refuses the production host unless you pass `allowProduction: true`, which this repository never does. The CLI and the panel refuse it with no override. Tests run with outbound network blocked, and CI scans the repository for the host. More in [docs/architecture.md](docs/architecture.md).
 

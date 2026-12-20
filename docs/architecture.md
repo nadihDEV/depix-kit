@@ -18,27 +18,9 @@
 
 ## Diagram
 
-```mermaid
-flowchart LR
-  subgraph repo["depix-kit"]
-    SDK["@depix-kit/sdk<br/>client · auth · retry · schemas<br/>address · webhooks · errors"]
-    REC["@depix-kit/reconcile<br/>(pure, no I/O)<br/>observations · projection · divergences · planner"]
-    SIM["@depix-kit/simulator<br/>Hono · scenarios · /_sim<br/>webhook dispatcher"]
-    CLI["@depix-kit/cli"]
-    PANEL["apps/panel (private)<br/>Next.js 16 · node:sqlite"]
-  end
-  CLI -->|SDK| SIM
-  PANEL -->|"SDK (server only)"| SIM
-  SIM -->|"webhooks, Basic secret"| PANEL
-  PANEL --> REC
-  CLI --> REC
-  REC -. types .-> SDK
-  SIM -. responses validated by .-> SDK
-  PROD[("production API")]
-  SDK -.-x|"blocked by default"| PROD
-  CLI -.-x|"always blocked"| PROD
-  PANEL -.-x|"always blocked"| PROD
-```
+![How the packages connect, and the production API blocked from every one of them](media/architecture-detail.png)
+
+<sub>Diagram source: [media/architecture-detail.mmd](media/architecture-detail.mmd)</sub>
 
 ```
 pnpm dev ─► turbo builds the packages

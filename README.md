@@ -2,7 +2,7 @@
 
 > **Projeto não oficial.** O depix-kit não tem vínculo com a [removido], não é endossado nem mantido por ela. Ele nunca chama a API de produção, não traz credenciais e todos os dados nele são fictícios. Cada comportamento da API vem da documentação pública da [removido] em [docs.eulen.app](https://docs.eulen.app/) e está citado no código. O que a documentação não diz está marcado como suposição.
 
-[English](README.md) · [Arquitetura](docs/architecture.md) · [Comportamentos e fontes](docs/behaviors.md)
+[English](README.en.md) · [Arquitetura](docs/architecture.md) · [Comportamentos e fontes](docs/behaviors.md)
 
 Um kit para equipes que integram a API Pix2DePix: um SDK tipado em TypeScript, um simulador local, um painel de conciliação e uma CLI.
 
@@ -44,24 +44,9 @@ O `pnpm dev` sobe o simulador na porta `:4010` com sete dias de histórico fict�
 
 ## Arquitetura
 
-```mermaid
-flowchart LR
-  SDK["@depix-kit/sdk"]
-  REC["@depix-kit/reconcile<br/>(puro, sem I/O)"]
-  SIM["@depix-kit/simulator"]
-  CLI["@depix-kit/cli"]
-  PANEL["apps/panel"]
-  CLI -->|SDK| SIM
-  PANEL -->|SDK, só no servidor| SIM
-  SIM -->|webhooks| PANEL
-  PANEL --> REC
-  CLI --> REC
-  REC -. tipos .-> SDK
-  PROD[("API de produção")]
-  SDK -.-x|bloqueada por padrão| PROD
-  CLI -.-x|sempre bloqueada| PROD
-  PANEL -.-x|sempre bloqueada| PROD
-```
+![Arquitetura: a CLI e o painel usam o SDK e o motor de conciliação; o SDK fala só com o simulador local, e a API de produção fica bloqueada](docs/media/architecture.pt-BR.png)
+
+<sub>Fonte do diagrama: [docs/media/architecture.pt-BR.mmd](docs/media/architecture.pt-BR.mmd)</sub>
 
 O host de produção está bloqueado em três camadas. O SDK não tem URL padrão e recusa o host de produção a menos que você passe `allowProduction: true`, o que este repositório nunca faz. A CLI e o painel recusam sem exceção. Os testes rodam com a rede externa bloqueada, e a CI procura o host no repositório. Mais em [docs/architecture.md](docs/architecture.md).
 
